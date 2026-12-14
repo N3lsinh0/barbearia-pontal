@@ -434,7 +434,8 @@ function agendarCliente(){
   criarAgendamento(dadosAg)
     .then(function(){
       salvarLembrete(dadosAg);
-      msg("Agendado! " + nome + ", " + sel.servico + " com " + sel.barbeiro + " — " + dayLabel(sel.dia, dateKey(new Date())) + " às " + sel.hora + ".", true);
+      $("agendadoTexto").innerHTML = "<b>" + nome + "</b><br>" + sel.servico + " com <b>" + sel.barbeiro + "</b><br>" + dayLabel(sel.dia, dateKey(new Date())) + " às <b>" + sel.hora + "</b>";
+      $("modalAgendado").style.display = "flex";
       sel.hora = null; carregarHorarios();
     })
     .catch(function(e){
@@ -1038,5 +1039,16 @@ function confirmarApp(texto){
   });
 }
 </script>
+
+<div id="modalAgendado" style="display:none;position:fixed;inset:0;z-index:130;background:rgba(4,8,20,.82);align-items:center;justify-content:center;padding:20px">
+  <div style="background:linear-gradient(160deg,#162c5c,#0e2049);border:3px double rgba(240,222,184,.8);border-radius:8px;padding:26px 22px;max-width:370px;width:100%;text-align:center;color:#f0deb8">
+    <div style="font-size:52px;line-height:1">💈</div>
+    <div style="font-family:Cinzel,Georgia,serif;font-weight:900;letter-spacing:.16em;text-transform:uppercase;font-size:1.25rem;margin:12px 0 6px">Agendado!</div>
+    <div style="color:#d9c08a">⚔ ✦ ⚔</div>
+    <p id="agendadoTexto" style="margin:16px 0 6px;line-height:1.65;font-size:1.05rem"></p>
+    <p style="margin:0 0 20px;color:#b8c0d6;font-style:italic">Você receberá um lembrete 1h antes.</p>
+    <button class="big" style="margin-top:0" onclick="document.getElementById('modalAgendado').style.display='none'">Perfeito</button>
+  </div>
+</div>
 </body>
 </html>
