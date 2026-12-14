@@ -717,11 +717,13 @@ function carregarEspera(){
   });
 }
 function cancelarAgendamento(a){
-  if (!confirm("Cancelar " + a.cliente + " às " + a.hora + (ehMestre() ? " com " + a.barbeiro : "") + "?")) return;
+  confirmarApp("Cancelar " + a.cliente + " às " + a.hora + (ehMestre() ? " com " + a.barbeiro : "") + "?").then(function(ok){
+  if (!ok) return;
   db.collection(COL_AG).doc(a.id).delete().then(function(){
     carregarAgenda();
     /* aviso de lista de espera removido em 14/12/2026 */
   }).catch(erroFirestore);
+  });
 }
 
 /* ===== Histórico de clientes + foto do corte ===== */
@@ -1005,6 +1007,28 @@ if (typeof document !== "undefined" && document.getElementById("servicos")){
     localStorage.setItem('pontal_instalar_nao','1');
   };
 })();
+</script>
+
+<div id="modalConfirmar" style="display:none;position:fixed;inset:0;z-index:120;background:rgba(4,8,20,.78);align-items:center;justify-content:center;padding:20px">
+  <div style="background:linear-gradient(160deg,#162c5c,#0e2049);border:3px double rgba(240,222,184,.75);border-radius:8px;padding:22px;max-width:360px;width:100%;text-align:center;color:#f0deb8">
+    <div style="font-family:Cinzel,Georgia,serif;letter-spacing:.14em;text-transform:uppercase;margin-bottom:12px">⚔ Confirmar ⚔</div>
+    <p id="modalTexto" style="margin:0 0 18px;line-height:1.5"></p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <button id="modalNao">Voltar</button>
+      <button id="modalSim" class="sel">Cancelar</button>
+    </div>
+  </div>
+</div>
+<script>
+function confirmarApp(texto){
+  return new Promise(function(resolve){
+    var m=document.getElementById('modalConfirmar');
+    document.getElementById('modalTexto').textContent=texto;
+    m.style.display='flex';
+    document.getElementById('modalSim').onclick=function(){ m.style.display='none'; resolve(true); };
+    document.getElementById('modalNao').onclick=function(){ m.style.display='none'; resolve(false); };
+  });
+}
 </script>
 </body>
 </html>
