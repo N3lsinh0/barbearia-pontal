@@ -112,7 +112,7 @@
   <div class="grid g4" id="horarios"><p class="hint">Escolha o barbeiro e o dia.</p></div>
   <h2>5 · Seu nome</h2>
   <input id="nomeCliente" type="text" placeholder="Seu nome" autocomplete="name">
-  <label>Telefone / WhatsApp (opcional)</label>
+  <label>Seu WhatsApp</label>
   <input id="telefoneCliente" type="tel" placeholder="(12) 99999-9999" autocomplete="tel">
   <button class="big" id="btnAgendar" onclick="agendarCliente()">Agendar</button>
 <!-- Lista de espera (cliente) removida da interface em 14/12/2026 (recolocar depois) --><!-- Avaliar atendimento (cliente) removida da interface em 14/12/2026 (recolocar depois) --></main>
@@ -143,7 +143,7 @@
     <div class="grid g3" id="manualBarbeiros"></div>
   </div>
   <input id="manualNome" type="text" placeholder="Nome do cliente" style="margin-top:12px">
-  <label>Telefone / WhatsApp (opcional)</label>
+  <label>Seu WhatsApp</label>
   <input id="manualTelefone" type="tel" placeholder="(12) 99999-9999">
   <label>Serviço</label>
   <div class="grid g2" id="manualServicos"></div>
@@ -429,6 +429,7 @@ function agendarCliente(){
   if (!sel.dia) return msg("Escolha o dia.", false);
   if (!sel.hora) return msg("Escolha o horário.", false);
   if (!nome) return msg("Digite seu nome.", false);
+  if (!$("telefoneCliente").value.trim()) return msg("Digite seu WhatsApp.", false);
   $("btnAgendar").disabled = true;
   var tel = $("telefoneCliente").value.trim();
   var dadosAg = { barbeiro: sel.barbeiro, servico: sel.servico, data: sel.dia, hora: sel.hora, cliente: nome, telefone: tel, origem: "cliente" };
