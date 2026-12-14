@@ -5,48 +5,85 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
 <title>Barbearia Pontal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="logo.png">
 <style>
-  :root{--navy:#0a1633;--navy2:#102044;--panel:#13264f;--cream:#f0deb8;--mut:#aab4cd;--bad:#ff8a8a;--good:#7ee2a8}
+  :root{--navy:#0a1633;--navy2:#0d1d42;--panel:#13264f;--cream:#f0deb8;--cream2:#d9c08a;--mut:#b8c0d6;--bad:#ff8a8a;--good:#7ee2a8}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  body{margin:0;background:var(--navy);color:var(--cream);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:520px;margin:0 auto;padding:16px 16px 48px}
-  header{text-align:center;padding:8px 0 4px}
-  header img{width:132px;height:132px;border-radius:50%;object-fit:cover}
-  h1{font-size:1.45rem;letter-spacing:.14em;margin:10px 0 2px}
-  .sub{color:var(--mut);font-size:.9rem;margin:0 0 14px}
-  h2{font-size:1rem;letter-spacing:.06em;margin:22px 0 10px;color:var(--cream)}
+  body{margin:0;color:var(--cream);font-family:"EB Garamond",Georgia,"Times New Roman",serif;font-size:1.08rem;max-width:520px;margin:0 auto;padding:18px 16px 48px;
+    background:
+      radial-gradient(ellipse at 50% -10%,#1b3268 0%,transparent 55%),
+      repeating-linear-gradient(45deg,rgba(240,222,184,.022) 0 2px,transparent 2px 14px),
+      repeating-linear-gradient(-45deg,rgba(240,222,184,.022) 0 2px,transparent 2px 14px),
+      linear-gradient(180deg,#0c1a3d,#08122a 60%,#060f24)}
+  header{text-align:center;padding:10px 0 6px}
+  header img{width:140px;height:140px;border-radius:50%;object-fit:cover;border:3px double var(--cream);outline:1px solid rgba(240,222,184,.55);outline-offset:5px;box-shadow:0 0 0 8px rgba(240,222,184,.06),0 10px 28px rgba(0,0,0,.55)}
+  h1{font-family:Cinzel,Georgia,serif;font-weight:900;font-size:1.5rem;letter-spacing:.22em;margin:16px 0 4px;text-shadow:0 2px 0 rgba(0,0,0,.6)}
+  .sub{color:var(--cream2);font-style:italic;font-size:1rem;margin:0 0 10px;letter-spacing:.04em}
+  header::after{content:"⚔  ✦  💈  ✦  ⚔";display:block;color:var(--cream2);letter-spacing:.5em;font-size:.85rem;margin:10px 0 4px}
+  h2{font-family:Cinzel,Georgia,serif;font-weight:700;font-size:1.02rem;letter-spacing:.18em;text-transform:uppercase;margin:26px 0 12px;color:var(--cream);text-align:center}
+  h2::before{content:"✦ ";color:var(--cream2)}
+  h2::after{content:" ✦";color:var(--cream2)}
   .grid{display:grid;gap:10px}
   .g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr 1fr 1fr}.g4{grid-template-columns:repeat(4,1fr)}
-  button{font:inherit;cursor:pointer;border:1px solid var(--cream);background:var(--panel);color:var(--cream);border-radius:14px;padding:16px 8px;font-size:1rem;min-height:56px}
-  button.sel{background:var(--cream);color:var(--navy);font-weight:700}
+  button{font:inherit;cursor:pointer;border:1px solid var(--cream2);background:linear-gradient(180deg,#18305f,#10224a);color:var(--cream);border-radius:6px;padding:16px 8px;font-size:1.05rem;min-height:56px;box-shadow:inset 0 0 0 3px rgba(10,22,51,.85),inset 0 0 0 4px rgba(240,222,184,.35),0 3px 8px rgba(0,0,0,.35)}
+  button:active{transform:translateY(1px)}
+  button.sel{background:linear-gradient(180deg,#f6e7c4,#e3cb96);color:var(--navy);font-weight:700;box-shadow:inset 0 0 0 3px rgba(240,222,184,.9),inset 0 0 0 4px rgba(10,22,51,.55),0 3px 10px rgba(0,0,0,.4)}
   button:disabled{opacity:.35}
-  button.big{width:100%;background:var(--cream);color:var(--navy);font-weight:800;font-size:1.1rem;padding:18px;margin-top:22px}
-  button.ghost{background:transparent}
-  button.danger{border-color:var(--bad);color:var(--bad);background:transparent;min-height:44px;padding:8px 14px}
-  input,select{font:inherit;width:100%;padding:16px;border-radius:14px;border:1px solid var(--cream);background:var(--navy2);color:var(--cream);font-size:1.05rem}
-  .tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
-  .msg{border-radius:14px;padding:14px;margin-top:16px;display:none;line-height:1.45}
-  .msg.ok{display:block;background:#123524;border:1px solid var(--good);color:#dff7e8}
-  .msg.err{display:block;background:#3d1620;border:1px solid var(--bad);color:#ffe3e3}
-  .banner{display:none;background:var(--cream);color:var(--navy);border-radius:14px;padding:14px;margin-top:14px;font-weight:700}
+  button.big{width:100%;background:linear-gradient(180deg,#f6e7c4,#dec184);color:var(--navy);font-family:Cinzel,Georgia,serif;font-weight:900;letter-spacing:.14em;text-transform:uppercase;font-size:1.05rem;padding:18px;margin-top:22px;border:3px double var(--navy)}
+  button.ghost{background:transparent;color:var(--cream)}
+  button.danger{border-color:var(--bad);color:var(--bad);background:transparent;min-height:44px;padding:8px 14px;box-shadow:none}
+  input,select{font:inherit;width:100%;padding:16px;border-radius:6px;border:1px solid var(--cream2);background:rgba(8,18,42,.85);color:var(--cream);font-size:1.1rem;box-shadow:inset 0 2px 6px rgba(0,0,0,.5)}
+  input::placeholder{color:#8d97b5;font-style:italic}
+  .tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .tabs button{font-family:Cinzel,Georgia,serif;font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:.92rem}
+  .msg{border-radius:6px;padding:14px;margin-top:16px;display:none;line-height:1.45;border:3px double currentColor}
+  .msg.ok{display:block;background:#123524;color:#dff7e8}
+  .msg.err{display:block;background:#3d1620;color:#ffe3e3}
+  .banner{display:none;background:linear-gradient(180deg,#f6e7c4,#e3cb96);color:var(--navy);border:3px double var(--navy);border-radius:6px;padding:14px;margin-top:14px;font-weight:700}
   .banner.show{display:block}
-  .card{background:var(--panel);border:1px solid #2a4070;border-radius:14px;padding:14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:10px}
-  .card .hora{font-size:1.25rem;font-weight:800}
-  .card .det{color:var(--mut);font-size:.92rem}
-  .livre{color:var(--mut)}
+  .card{background:linear-gradient(160deg,#162c5c,#0e2049);border:3px double rgba(240,222,184,.65);border-radius:8px;padding:14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+  .card .hora{font-family:Cinzel,Georgia,serif;font-size:1.2rem;font-weight:900;letter-spacing:.06em}
+  .card .det{color:var(--mut);font-size:.98rem}
+  .livre{color:var(--mut);font-style:italic}
   .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .hidden{display:none!important}
-  .hint{color:var(--mut);font-size:.88rem;line-height:1.45}
-  label{display:block;margin:14px 0 8px;color:var(--mut);font-size:.92rem}
-  .thumb{width:64px;height:64px;border-radius:12px;object-fit:cover;border:1px solid var(--cream)}
+  .hint{color:var(--mut);font-size:.98rem;line-height:1.45;font-style:italic}
+  label{display:block;margin:14px 0 8px;color:var(--cream2);font-size:.98rem;letter-spacing:.05em}
+  .thumb{width:64px;height:64px;border-radius:6px;object-fit:cover;border:3px double var(--cream)}
   .acoes{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
-  a.wa{display:inline-block;border:1px solid var(--good);color:var(--good);border-radius:14px;padding:10px 14px;text-decoration:none;font-weight:700}
+  a.wa{display:inline-block;border:1px solid var(--good);color:var(--good);border-radius:6px;padding:10px 14px;text-decoration:none;font-weight:700}
   .mini{min-height:44px;padding:8px 12px}
   .estrelas button{font-size:1.5rem;padding:10px 4px}
   input[type=date]{color-scheme:dark}
-  .check{display:flex;gap:10px;align-items:center;color:var(--cream);font-size:.98rem;margin-top:16px}
+  .check{display:flex;gap:10px;align-items:center;color:var(--cream);font-size:1rem;margin-top:16px}
   .check input{width:24px;height:24px;accent-color:var(--cream)}
+  footer,.rodape{text-align:center;color:var(--cream2)}
+
+  /* cartões e tamanhos — grade uniforme, respiro, toque generoso (~390px) */
+  main{padding-bottom:8px}
+  .grid{gap:12px}
+  #servicos button{min-height:76px;font-family:Cinzel,Georgia,serif;font-weight:700;letter-spacing:.08em;font-size:1.08rem;padding:18px 10px}
+  #barbeiros button,#avalBarbeiros button,#loginBarbeiros button{min-height:66px;font-family:Cinzel,Georgia,serif;font-weight:700;letter-spacing:.05em;font-size:1rem;padding:16px 6px}
+  #dias button,#agendaDias button{min-height:62px;font-size:.98rem;line-height:1.25;padding:12px 4px}
+  #horarios button{min-height:60px;font-family:Cinzel,Georgia,serif;font-weight:700;font-size:1.02rem;letter-spacing:.04em;padding:14px 4px}
+  #horarios .hint{grid-column:1/-1;text-align:center;padding:18px 8px;font-size:1.05rem}
+  .card{padding:18px;gap:14px;align-items:flex-start;margin-bottom:12px}
+  .card .hora{font-size:1.4rem;line-height:1.15}
+  .card .det{line-height:1.55;margin-top:4px}
+  .card button,.card a.wa{min-height:48px}
+  .thumb{width:78px;height:78px;flex:0 0 78px}
+  input,select{min-height:60px}
+  button.big{min-height:64px}
+  .tabs button{min-height:60px}
+  @media (max-width:380px){
+    body{padding:14px 12px 44px}
+    #barbeiros button,#avalBarbeiros button{font-size:.92rem;letter-spacing:.02em}
+    #dias button,#agendaDias button{font-size:.9rem}
+    #horarios button{font-size:.96rem}
+    h1{font-size:1.32rem;letter-spacing:.16em}
+  }
 </style>
 </head>
 <body>
@@ -314,7 +351,8 @@ var COL_AG = "barbearia_agendamentos", COL_PA = "barbearia_pausas", COL_CFG = "b
 var COL_ESPERA = "barbearia_espera", COL_AVAL = "barbearia_avaliacoes", COL_FOTOS = "barbearia_fotos";
 
 /* ===== Estado ===== */
-var sel = { servico: SERVICOS[0], barbeiro: null, dia: null, hora: null };
+var sel = { servico: SERVICOS[0], barbeiro: BARBEIROS[0], dia: null, hora: null };
+var autoAvancarDia = true; // ao abrir, pula dia sem horário livre
 var manual = { servico: SERVICOS[0], hora: null, barbeiro: BARBEIROS[0] };
 var filtroBarbeiro = "Todos";
 var pausaBarbeiro = BARBEIROS[0];
@@ -352,10 +390,10 @@ function botoes(el, itens, atual, onclick, labelFn){
 /* ===== Cliente ===== */
 function renderCliente(){
   botoes($("servicos"), SERVICOS, sel.servico, function(s){ sel.servico = s; renderCliente(); });
-  botoes($("barbeiros"), BARBEIROS, sel.barbeiro, function(b){ sel.barbeiro = b; sel.hora = null; renderCliente(); carregarHorarios(); });
+  botoes($("barbeiros"), BARBEIROS, sel.barbeiro, function(b){ autoAvancarDia = false; sel.barbeiro = b; sel.hora = null; renderCliente(); carregarHorarios(); });
   var hoje = dateKey(new Date());
   botoes($("dias"), nextOpenDays(new Date(), 7), sel.dia,
-    function(d){ sel.dia = d; sel.hora = null; renderCliente(); carregarHorarios(); },
+    function(d){ autoAvancarDia = false; sel.dia = d; sel.hora = null; renderCliente(); carregarHorarios(); },
     function(d){ return dayLabel(d, hoje); });
   botoes($("avalBarbeiros"), BARBEIROS, avalSel.barbeiro, function(b){ avalSel.barbeiro = b; renderCliente(); });
   var est = $("avalEstrelas"); est.innerHTML = "";
@@ -390,7 +428,14 @@ function carregarHorarios(){
       var agora = new Date().getHours()*60 + new Date().getMinutes();
       livres = livres.filter(function(h){ return toMin(h) > agora; });
     }
-    if (!livres.length){ el.innerHTML = '<p class="hint">Nenhum horário livre nesse dia.</p>'; return; }
+    if (!livres.length){
+      if (autoAvancarDia){
+        var dias = nextOpenDays(new Date(), 7), i = dias.indexOf(sel.dia);
+        if (i > -1 && i < dias.length - 1){ sel.dia = dias[i + 1]; sel.hora = null; renderCliente(); carregarHorarios(); return; }
+      }
+      el.innerHTML = '<p class="hint">Nenhum horário livre nesse dia.</p>'; return;
+    }
+    autoAvancarDia = false;
     botoes(el, livres, sel.hora, function(h){ sel.hora = h; carregarHorarios(); });
   }).catch(function(e){ el.innerHTML = ""; erroFirestore(e); });
 }
@@ -965,8 +1010,15 @@ function showView(v){
   if (v === "barbeiro" && eu) renderAgenda();
 }
 if (typeof document !== "undefined" && document.getElementById("servicos")){
-  sel.dia = nextOpenDays(new Date(), 7)[0];
-  renderCliente(); renderLogin();
+  var diasAbertos = nextOpenDays(new Date(), 7);
+  sel.dia = diasAbertos[0];
+  // se hoje já fechou (sem slot futuro), começa no próximo dia aberto
+  if (sel.dia === dateKey(new Date())){
+    var agoraMin = new Date().getHours()*60 + new Date().getMinutes();
+    var restantes = slotsForDate(sel.dia).filter(function(h){ return toMin(h) > agoraMin; });
+    if (!restantes.length && diasAbertos.length > 1) sel.dia = diasAbertos[1];
+  }
+  renderCliente(); renderLogin(); carregarHorarios();
   try {
     var salvo = localStorage.getItem("barbearia_logado");
     if (salvo && LOGIN_NOMES.indexOf(salvo) !== -1){ eu = salvo; loginSel = salvo; }
