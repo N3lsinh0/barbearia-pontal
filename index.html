@@ -387,7 +387,7 @@ function renderCliente(){
   botoes($("servicos"), SERVICOS, sel.servico, function(s){ sel.servico = s; renderCliente(); });
   botoes($("barbeiros"), BARBEIROS, sel.barbeiro, function(b){ autoAvancarDia = false; sel.barbeiro = b; sel.hora = null; renderCliente(); carregarHorarios(); });
   var hoje = dateKey(new Date());
-  var todosDias = nextOpenDays(new Date(), 21);
+  var todosDias = nextOpenDays(new Date(), 15);
   // hoje depois do fechamento (ou sem horário restante): tira o dia da lista
   var _hoje = dateKey(new Date()), _dow = new Date().getDay();
   var _fecha = _dow === 1 ? 17*60 : 20*60;
