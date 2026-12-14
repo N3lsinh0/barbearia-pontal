@@ -223,7 +223,7 @@
 "use strict";
 /* ===== Funções puras (testáveis) ===== */
 var BARBEIROS = ["Adriano", "Gustavo", "Felipe"];
-var MESTRE = "Nelsinho";
+var MESTRE = "Nelson";
 var LOGIN_NOMES = BARBEIROS.concat([MESTRE]);
 function ehMestre(){ return eu === MESTRE; }
 var SERVICOS = ["Corte", "Corte + Barba"];
@@ -579,7 +579,7 @@ function trocarSenha(){
 /* ===== Agenda do barbeiro ===== */
 function abrirAgenda(){
   showView("agenda");
-  $("agendaTitulo").textContent = ehMestre() ? "Acesso total — Nelsinho" : "Agenda de " + eu;
+  $("agendaTitulo").textContent = ehMestre() ? "Acesso total — Nelson" : "Agenda de " + eu;
   $("adminFiltroWrap").classList.toggle("hidden", !ehMestre());
   $("manualBarbeiroWrap").classList.toggle("hidden", !ehMestre());
   $("pausaBarbeiroWrap").classList.toggle("hidden", !ehMestre());
