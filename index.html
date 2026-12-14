@@ -383,7 +383,7 @@ function renderCliente(){
   var hoje = dateKey(new Date());
   botoes($("dias"), nextOpenDays(new Date(), 7), sel.dia,
     function(d){ autoAvancarDia = false; sel.dia = d; sel.hora = null; renderCliente(); carregarHorarios(); },
-    function(d){ return dayLabel(d, hoje); });
+    function(d){ var p = parseKey(d); return (d === hoje ? "Hoje" : ["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"][p.getDay()]) + "\n" + pad(p.getDate()) + "/" + pad(p.getMonth()+1); });
   /* avaliação desativada por enquanto (volta com Play Store) */
 }
 function buscarOcupados(barbeiro, dia){
