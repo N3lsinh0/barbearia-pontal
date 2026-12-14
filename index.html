@@ -88,7 +88,7 @@
 </head>
 <body>
 <header style="position:relative">
-  <button id="tabBarbeiro" title="Login do barbeiro" aria-label="Login do barbeiro" onclick="showView('barbeiro')" style="position:absolute;top:2px;right:2px;width:38px;height:38px;min-height:38px;padding:0;border-radius:50%;font-size:19px;line-height:1">👤</button>
+  <button id="tabBarbeiro" title="Login do barbeiro" aria-label="Login do barbeiro" onclick="showView(document.getElementById('viewBarbeiro').style.display==='none'?'barbeiro':'cliente')" style="position:absolute;top:2px;right:2px;width:38px;height:38px;min-height:38px;padding:0;border-radius:50%;font-size:19px;line-height:1">👤</button>
   <img src="logo.png" alt="Barbearia Pontal">
   <h1>BARBEARIA PONTAL</h1>
   <p class="sub">Segunda a sábado · 9h30 às 20h<br>Segunda até 17h · Domingo fechado</p>
