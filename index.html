@@ -85,22 +85,22 @@
   }
 
   /* compacto cliente: caber sem rolagem */
-  body{padding:8px 12px 84px}
+  body{padding:6px 12px 76px}
   header{text-align:center;padding:2px 0 0}
-  header img{width:84px;height:84px}
-  h1{font-size:1.05rem;margin:2px 0 2px}
+  header img{width:72px;height:72px}
+  h1{font-size:.98rem;margin:1px 0 1px}
   .sub{font-size:.68rem;line-height:1.45;margin:0}
   header::after{margin:2px 0 0;font-size:.75rem}
-  #viewCliente h2{font-size:.8rem;margin:10px 0 5px;letter-spacing:.14em}
+  #viewCliente h2{font-size:.76rem;margin:8px 0 4px;letter-spacing:.14em}
   #viewCliente .grid{gap:6px}
-  #servicos button,#barbeiros button{min-height:42px;padding:8px 6px;font-size:.9rem}
+  #servicos button,#barbeiros button{min-height:38px;padding:8px 6px;font-size:.9rem}
   #dias{grid-template-columns:repeat(7,1fr)}
-  #dias button{min-height:48px;padding:4px 1px;font-size:.72rem;line-height:1.35;white-space:pre-line}
+  #dias button{min-height:44px;padding:4px 1px;font-size:.72rem;line-height:1.35;white-space:pre-line}
   #horarios{grid-template-columns:repeat(5,1fr)}
-  #horarios button{min-height:38px;padding:6px 1px;font-size:.86rem}
+  #horarios button{min-height:35px;padding:6px 1px;font-size:.86rem}
   #viewCliente label{margin:0 0 4px;font-size:.88rem}
-  #viewCliente input{min-height:42px;padding:9px 10px}
-  #btnAgendar{position:fixed;left:12px;right:12px;bottom:10px;max-width:496px;margin:0 auto;min-height:52px;z-index:60;box-shadow:0 6px 20px rgba(0,0,0,.7)}
+  #viewCliente input{min-height:38px;padding:9px 10px}
+  #btnAgendar{position:fixed;left:12px;right:12px;bottom:10px;max-width:496px;margin:0 auto;min-height:48px;z-index:60;box-shadow:0 6px 20px rgba(0,0,0,.7)}
 </style>
 </head>
 <body>
@@ -210,10 +210,6 @@
   <button class="big ghost" style="color:var(--bad);border-color:var(--bad)" onclick="logout()">Sair</button>
 </main>
 
-<footer style="margin-top:36px;text-align:center">
-  <button class="ghost" id="btnAtualizar" onclick="atualizarApp()" style="width:100%">🔄 Atualizar app</button>
-  <p class="hint" style="margin-top:10px">Atualizado em 14/12/2026</p>
-</footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
