@@ -62,3 +62,43 @@ modelo atual; se um dia quiserem fechar, dá para migrar para Firebase Auth.)
    da Vercel, com a logo como ícone. Guardar a chave de assinatura.
 
 Nada foi publicado ainda — arquivos só locais em `~/workspace/barbearia-pontal/`.
+
+## Funcionalidades adicionadas em 14/12/2026
+
+- Histórico de clientes dia a dia (anterior/próximo/calendário) + busca por
+  nome; cada barbeiro vê só os dele, Nelsinho (login mestre) vê todos.
+- Telefone/WhatsApp opcional do cliente no agendamento (cliente e manual).
+- Lembrete 1h antes neste aparelho (app aberto + notificação autorizada;
+  não é push de servidor) e botão WhatsApp na agenda com mensagem pronta.
+- Lista de espera (`barbearia_espera`): cliente entra pelo app; ao cancelar
+  um agendamento, o barbeiro/Nelsinho é avisado e pode chamar no WhatsApp.
+- Caixa dia/semana/mês + comissão com % configurável por barbeiro
+  (`barbearia_config/comissoes`, padrão sem % até definirem). Valores
+  internos corte 30 / corte+barba 45 — só na área do barbeiro, nunca na
+  tela do cliente.
+- Foto do corte no histórico (`barbearia_fotos`, base64 comprimido no
+  navegador, máx. ~800px JPEG, abaixo do limite de 1MB/doc).
+- Avaliação 1–5 estrelas (`barbearia_avaliacoes`) com média por barbeiro.
+- Clube de assinatura/fidelidade NÃO implementado (aguardando decisão).
+
+### Regras Firestore PENDENTES (adicionar no console)
+
+Dentro do `match /databases/{database}/documents`, além das existentes:
+
+```
+match /barbearia_espera/{doc} {
+  allow read, create, delete: if true;
+  allow update: if false;
+}
+match /barbearia_avaliacoes/{doc} {
+  allow read, create, delete: if true;
+  allow update: if false;
+}
+match /barbearia_fotos/{doc} {
+  allow read, create, delete: if true;
+  allow update: if false;
+}
+```
+
+Sem essas regras, lista de espera, avaliações e foto mostram erro claro de
+permissão no app; o resto continua funcionando.
