@@ -1065,7 +1065,7 @@ function notificarCelular(titulo, texto){
     if (Notification.permission !== 'granted') return false;
     if ('serviceWorker' in navigator)
       return navigator.serviceWorker.ready.then(function(reg){
-        return reg.showNotification(titulo,{body:texto,icon:'icon-notif.png',badge:'badge-tesoura.png',vibrate:[200,100,200]});
+        return reg.showNotification(titulo,{body:texto,icon:'icon-notif.png',badge:'icon-notif.png',vibrate:[200,100,200]});
       }).then(function(){return true;}).catch(function(){
         try{ new Notification(titulo,{body:texto,icon:'logo.png'}); return true; }catch(e){ return false; }
       });
