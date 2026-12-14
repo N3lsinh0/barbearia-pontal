@@ -116,25 +116,7 @@
   <label>Telefone / WhatsApp (opcional)</label>
   <input id="telefoneCliente" type="tel" placeholder="(12) 99999-9999" autocomplete="tel">
   <button class="big" id="btnAgendar" onclick="agendarCliente()">Agendar</button>
-
-  <h2>Lista de espera</h2>
-  <p class="hint">Horário lotado? Entre na lista do barbeiro e do dia escolhidos acima (serviço também é o escolhido). Se abrir vaga, a barbearia te chama no WhatsApp.</p>
-  <input id="esperaNome" type="text" placeholder="Seu nome" style="margin-top:10px">
-  <label>Telefone / WhatsApp</label>
-  <input id="esperaTelefone" type="tel" placeholder="(12) 99999-9999">
-  <button class="big ghost" style="color:var(--cream)" onclick="entrarEspera()">Entrar na lista de espera</button>
-
-  <h2>Avaliar atendimento</h2>
-  <p class="hint">Já cortou? Conta como foi.</p>
-  <input id="avalNome" type="text" placeholder="Seu nome (opcional)" style="margin-top:10px">
-  <label>Barbeiro</label>
-  <div class="grid g3" id="avalBarbeiros"></div>
-  <label>Nota</label>
-  <div class="grid estrelas" id="avalEstrelas" style="grid-template-columns:repeat(5,1fr)"></div>
-  <label>Comentário (opcional)</label>
-  <input id="avalComentario" type="text" placeholder="Como foi o atendimento?">
-  <button class="big ghost" style="color:var(--cream)" onclick="enviarAvaliacao()">Enviar avaliação</button>
-</main>
+<!-- Lista de espera (cliente) removida da interface em 14/12/2026 (recolocar depois) --><!-- Avaliar atendimento (cliente) removida da interface em 14/12/2026 (recolocar depois) --></main>
 
 <!-- LOGIN BARBEIRO -->
 <main id="viewLogin" class="hidden">
@@ -181,10 +163,7 @@
   </div>
   <button class="big ghost" style="color:var(--cream)" onclick="salvarPausa()">Bloquear pausa</button>
   <div id="pausasLista" style="margin-top:12px"></div>
-
-  <h2>Lista de espera</h2>
-  <div id="esperaLista"><p class="hint">Carregando…</p></div>
-
+<!-- Lista de espera (barbeiro) removida da interface em 14/12/2026 (recolocar depois) -->
   <h2>Histórico de clientes</h2>
   <div class="row" style="grid-template-columns:1fr 1fr 1fr">
     <button class="mini" onclick="mudarHistDia(-1)">◀ Anterior</button>
@@ -205,10 +184,7 @@
   <div id="caixaLista" style="margin-top:14px"></div>
   <div id="caixaComissoes"></div>
   <button class="big ghost" style="color:var(--cream)" onclick="salvarComissoes()">Salvar comissões</button>
-
-  <h2>Avaliações</h2>
-  <div id="avalLista"><p class="hint">Carregando…</p></div>
-
+<!-- Avaliações (barbeiro) removida da interface em 14/12/2026 (recolocar depois) -->
   <h2>Trocar minha senha</h2>
   <input id="novaSenha" type="password" inputmode="numeric" placeholder="Nova senha">
   <button class="big ghost" style="color:var(--cream)" onclick="trocarSenha()">Salvar nova senha</button>
@@ -395,15 +371,7 @@ function renderCliente(){
   botoes($("dias"), nextOpenDays(new Date(), 7), sel.dia,
     function(d){ autoAvancarDia = false; sel.dia = d; sel.hora = null; renderCliente(); carregarHorarios(); },
     function(d){ return dayLabel(d, hoje); });
-  botoes($("avalBarbeiros"), BARBEIROS, avalSel.barbeiro, function(b){ avalSel.barbeiro = b; renderCliente(); });
-  var est = $("avalEstrelas"); est.innerHTML = "";
-  [1,2,3,4,5].forEach(function(n){
-    var b = document.createElement("button");
-    b.textContent = n <= avalSel.nota ? "★" : "☆";
-    if (n <= avalSel.nota) b.className = "sel";
-    b.onclick = function(){ avalSel.nota = n; renderCliente(); };
-    est.appendChild(b);
-  });
+  /* avaliação desativada por enquanto (volta com Play Store) */
 }
 function buscarOcupados(barbeiro, dia){
   return Promise.all([
@@ -533,7 +501,7 @@ function abrirAgenda(){
   ouvirNovos();
   renderAgenda();
   carregarComissoes().then(carregarCaixa);
-  carregarHistorico(); carregarAvaliacoes();
+  carregarHistorico(); /* carregarAvaliacoes(); desativado */
 }
 function renderAgenda(){
   var hoje = dateKey(new Date());
@@ -613,7 +581,7 @@ function carregarAgenda(){
     botoes($("manualHorarios"), livres, manual.hora, function(h){ manual.hora = h; carregarAgenda(); });
     if (!livres.length) $("manualHorarios").innerHTML = '<p class="hint">Nenhum horário livre.</p>';
   }).catch(erroFirestore);
-  carregarEspera();
+  /* carregarEspera(); lista de espera desativada */
 }
 function escapeHtml(s){
   return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
@@ -754,19 +722,7 @@ function cancelarAgendamento(a){
   if (!confirm("Cancelar " + a.cliente + " às " + a.hora + (ehMestre() ? " com " + a.barbeiro : "") + "?")) return;
   db.collection(COL_AG).doc(a.id).delete().then(function(){
     carregarAgenda();
-    // avisa se tem gente esperando esse barbeiro/dia
-    db.collection(COL_ESPERA).where("data", "==", a.data).get().then(function(snap){
-      var esperando = snap.docs.map(function(d){ return d.data(); })
-        .filter(function(e){ return e.barbeiro === a.barbeiro; });
-      if (esperando.length){
-        var texto = "Abriu vaga: " + a.hora + " com " + a.barbeiro + " (" + dayLabel(a.data, dateKey(new Date())) +
-          "). " + esperando.length + " na lista de espera: " + esperando.map(function(e){ return e.cliente; }).join(", ") + ".";
-        var b = $("banner"); b.textContent = "🔔 " + texto; b.className = "banner show";
-        setTimeout(function(){ b.className = "banner"; }, 20000);
-        if ("Notification" in window && Notification.permission === "granted")
-          new Notification("Barbearia Pontal — lista de espera", { body: texto, icon: "logo.png" });
-      }
-    }).catch(function(){});
+    /* aviso de lista de espera removido em 14/12/2026 */
   }).catch(erroFirestore);
 }
 
