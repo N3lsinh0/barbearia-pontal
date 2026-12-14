@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1633">
+<title>Barbearia Pontal</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="logo.png">
+<style>
+  :root{--navy:#0a1633;--navy2:#102044;--panel:#13264f;--cream:#f0deb8;--mut:#aab4cd;--bad:#ff8a8a;--good:#7ee2a8}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--navy);color:var(--cream);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:520px;margin:0 auto;padding:16px 16px 48px}
+  header{text-align:center;padding:8px 0 4px}
+  header img{width:132px;height:132px;border-radius:50%;object-fit:cover}
+  h1{font-size:1.45rem;letter-spacing:.14em;margin:10px 0 2px}
+  .sub{color:var(--mut);font-size:.9rem;margin:0 0 14px}
+  h2{font-size:1rem;letter-spacing:.06em;margin:22px 0 10px;color:var(--cream)}
+  .grid{display:grid;gap:10px}
+  .g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr 1fr 1fr}.g4{grid-template-columns:repeat(4,1fr)}
+  button{font:inherit;cursor:pointer;border:1px solid var(--cream);background:var(--panel);color:var(--cream);border-radius:14px;padding:16px 8px;font-size:1rem;min-height:56px}
+  button.sel{background:var(--cream);color:var(--navy);font-weight:700}
+  button:disabled{opacity:.35}
+  button.big{width:100%;background:var(--cream);color:var(--navy);font-weight:800;font-size:1.1rem;padding:18px;margin-top:22px}
+  button.ghost{background:transparent}
+  button.danger{border-color:var(--bad);color:var(--bad);background:transparent;min-height:44px;padding:8px 14px}
+  input,select{font:inherit;width:100%;padding:16px;border-radius:14px;border:1px solid var(--cream);background:var(--navy2);color:var(--cream);font-size:1.05rem}
+  .tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+  .msg{border-radius:14px;padding:14px;margin-top:16px;display:none;line-height:1.45}
+  .msg.ok{display:block;background:#123524;border:1px solid var(--good);color:#dff7e8}
+  .msg.err{display:block;background:#3d1620;border:1px solid var(--bad);color:#ffe3e3}
+  .banner{display:none;background:var(--cream);color:var(--navy);border-radius:14px;padding:14px;margin-top:14px;font-weight:700}
+  .banner.show{display:block}
+  .card{background:var(--panel);border:1px solid #2a4070;border-radius:14px;padding:14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .card .hora{font-size:1.25rem;font-weight:800}
+  .card .det{color:var(--mut);font-size:.92rem}
+  .livre{color:var(--mut)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .hidden{display:none!important}
+  .hint{color:var(--mut);font-size:.88rem;line-height:1.45}
+  label{display:block;margin:14px 0 8px;color:var(--mut);font-size:.92rem}
+</style>
+</head>
+<body>
+<header>
+  <img src="logo.png" alt="Barbearia Pontal">
+  <h1>BARBEARIA PONTAL</h1>
+  <p class="sub">Segunda a sábado · 9h30 às 20h<br>Segunda até 17h · Domingo fechado</p>
+</header>
+
+<div class="tabs">
+  <button id="tabCliente" class="sel" onclick="showView('cliente')">Agendar</button>
+  <button id="tabBarbeiro" onclick="showView('barbeiro')">Sou barbeiro</button>
+</div>
+
+<div id="banner" class="banner"></div>
+<div id="msg" class="msg"></div>
+
+<!-- CLIENTE -->
+<main id="viewCliente">
+  <h2>1 · Serviço</h2>
+  <div class="grid g2" id="servicos"></div>
+  <h2>2 · Barbeiro</h2>
+  <div class="grid g3" id="barbeiros"></div>
+  <h2>3 · Dia</h2>
+  <div class="grid g4" id="dias"></div>
+  <h2>4 · Horário</h2>
+  <div class="grid g4" id="horarios"><p class="hint">Escolha o barbeiro e o dia.</p></div>
+  <h2>5 · Seu nome</h2>
+  <input id="nomeCliente" type="text" placeholder="Seu nome" autocomplete="name">
+  <button class="big" id="btnAgendar" onclick="agendarCliente()">Agendar</button>
+</main>
+
+<!-- LOGIN BARBEIRO -->
+<main id="viewLogin" class="hidden">
+  <h2>Login do barbeiro</h2>
+  <div class="grid g3" id="loginBarbeiros"></div>
+  <label for="senha">Senha</label>
+  <input id="senha" type="password" inputmode="numeric" placeholder="Senha">
+  <button class="big" onclick="loginBarbeiro()">Entrar</button>
+  <p class="hint">Primeiro acesso: senha inicial <b>1234</b>. Depois de entrar, troque a senha na sua agenda.</p>
+</main>
+
+<!-- AGENDA BARBEIRO -->
+<main id="viewAgenda" class="hidden">
+  <h2 id="agendaTitulo">Minha agenda</h2>
+  <div class="grid g4" id="agendaDias"></div>
+  <div id="agendaLista" style="margin-top:16px"></div>
+
+  <h2>Marcar cliente</h2>
+  <input id="manualNome" type="text" placeholder="Nome do cliente">
+  <label>Serviço</label>
+  <div class="grid g2" id="manualServicos"></div>
+  <label>Horário livre</label>
+  <div class="grid g4" id="manualHorarios"></div>
+  <button class="big" onclick="agendarManual()">Marcar</button>
+
+  <h2>Minha pausa / almoço deste dia</h2>
+  <div class="row">
+    <div><label>Começa</label><select id="pausaInicio"></select></div>
+    <div><label>Termina</label><select id="pausaFim"></select></div>
+  </div>
+  <button class="big ghost" style="color:var(--cream)" onclick="salvarPausa()">Bloquear pausa</button>
+  <div id="pausasLista" style="margin-top:12px"></div>
+
+  <h2>Trocar minha senha</h2>
+  <input id="novaSenha" type="password" inputmode="numeric" placeholder="Nova senha">
+  <button class="big ghost" style="color:var(--cream)" onclick="trocarSenha()">Salvar nova senha</button>
+
+  <button class="big ghost" style="color:var(--cream)" onclick="ativarNotificacoes()">Ativar notificações</button>
+  <button class="big ghost" style="color:var(--bad);border-color:var(--bad)" onclick="logout()">Sair</button>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+"use strict";
+/* ===== Funções puras (testáveis) ===== */
+var BARBEIROS = ["Adriano", "Gustavo", "Felipe"];
+var SERVICOS = ["Corte", "Corte + Barba"];
+
+function pad(n){ return (n < 10 ? "0" : "") + n; }
+function dateKey(d){ return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate()); }
+function parseKey(key){ var p = key.split("-"); return new Date(+p[0], +p[1]-1, +p[2]); }
+function toMin(hhmm){ var p = hhmm.split(":"); return (+p[0])*60 + (+p[1]); }
+function toHHMM(min){ return pad(Math.floor(min/60)) + ":" + pad(min%60); }
+
+/* Slots de 30 min. Seg–sáb 9h30–20h, segunda até 17h, domingo fechado.
+   Último início = 30 min antes de fechar. */
+function slotsForDate(key){
+  var dow = parseKey(key).getDay(); // 0 dom, 1 seg
+  if (dow === 0) return [];
+  var fecha = (dow === 1) ? 17*60 : 20*60;
+  var slots = [];
+  for (var t = 9*60+30; t <= fecha - 30; t += 30) slots.push(toHHMM(t));
+  return slots;
+}
+/* Próximos N dias abertos a partir de hoje (pula domingo). */
+function nextOpenDays(from, n){
+  var out = [], d = new Date(from.getFullYear(), from.getMonth(), from.getDate());
+  while (out.length < n){
+    if (d.getDay() !== 0) out.push(dateKey(d));
+    d.setDate(d.getDate() + 1);
+  }
+  return out;
+}
+/* Remove ocupados e slots dentro de pausa [inicio, fim). */
+function freeSlots(key, ocupados, pausas){
+  var occ = {};
+  (ocupados || []).forEach(function(h){ occ[h] = true; });
+  return slotsForDate(key).filter(function(h){
+    if (occ[h]) return false;
+    var m = toMin(h);
+    return !(pausas || []).some(function(p){ return m >= toMin(p.inicio) && m < toMin(p.fim); });
+  });
+}
+var DIAS_SEMANA = ["dom","seg","ter","qua","qui","sex","sáb"];
+function dayLabel(key, todayKey){
+  var d = parseKey(key);
+  var base = DIAS_SEMANA[d.getDay()] + " " + pad(d.getDate()) + "/" + pad(d.getMonth()+1);
+  return key === todayKey ? "Hoje " + pad(d.getDate()) + "/" + pad(d.getMonth()+1) : base;
+}
+if (typeof module !== "undefined" && module.exports){
+  module.exports = { BARBEIROS, SERVICOS, slotsForDate, nextOpenDays, freeSlots, dateKey, dayLabel };
+}
+
+/* ===== Firebase (mesmo projeto do Crafteiro) ===== */
+var FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDH_EVXV0YauuOfF0i9YdSt1q4B0A0kN6k",
+  authDomain: "crafteiro.firebaseapp.com",
+  projectId: "crafteiro",
+  storageBucket: "crafteiro.firebasestorage.app",
+  messagingSenderId: "907352485469",
+  appId: "1:907352485469:web:419da90a5fcadb9bb6e7b4"
+};
+var db = null;
+try { firebase.initializeApp(FIREBASE_CONFIG); db = firebase.firestore(); } catch(e){ db = null; }
+var COL_AG = "barbearia_agendamentos", COL_PA = "barbearia_pausas", COL_CFG = "barbearia_config";
+
+/* ===== Estado ===== */
+var sel = { servico: SERVICOS[0], barbeiro: null, dia: null, hora: null };
+var manual = { servico: SERVICOS[0], hora: null };
+var eu = null;               // barbeiro logado
+var agendaDia = null;
+var unsubAgenda = null, primeiraCarga = true;
+
+function $(id){ return document.getElementById(id); }
+function msg(texto, ok){
+  var m = $("msg"); m.textContent = texto; m.className = "msg " + (ok ? "ok" : "err");
+  if (ok) setTimeout(function(){ m.className = "msg"; }, 6000);
+}
+function erroFirestore(e){
+  console.error(e);
+  if (e && e.code === "permission-denied")
+    msg("O banco de dados ainda não liberou o app da barbearia (permissão negada). Avise o responsável para adicionar a regra das coleções barbearia_* no Firestore — está no README do app.", false);
+  else
+    msg("Não consegui falar com o banco de dados. Confira a internet e tente de novo.", false);
+}
+function botoes(el, itens, atual, onclick, labelFn){
+  el.innerHTML = "";
+  itens.forEach(function(item){
+    var b = document.createElement("button");
+    b.textContent = labelFn ? labelFn(item) : item;
+    if (item === atual) b.className = "sel";
+    b.onclick = function(){ onclick(item); };
+    el.appendChild(b);
+  });
+}
+
+/* ===== Cliente ===== */
+function renderCliente(){
+  botoes($("servicos"), SERVICOS, sel.servico, function(s){ sel.servico = s; renderCliente(); });
+  botoes($("barbeiros"), BARBEIROS, sel.barbeiro, function(b){ sel.barbeiro = b; sel.hora = null; renderCliente(); carregarHorarios(); });
+  var hoje = dateKey(new Date());
+  botoes($("dias"), nextOpenDays(new Date(), 7), sel.dia,
+    function(d){ sel.dia = d; sel.hora = null; renderCliente(); carregarHorarios(); },
+    function(d){ return dayLabel(d, hoje); });
+}
+function buscarOcupados(barbeiro, dia){
+  return Promise.all([
+    db.collection(COL_AG).where("barbeiro","==",barbeiro).where("data","==",dia).get(),
+    db.collection(COL_PA).where("barbeiro","==",barbeiro).where("data","==",dia).get()
+  ]).then(function(res){
+    return {
+      ocupados: res[0].docs.map(function(d){ return d.data().hora; }),
+      pausas: res[1].docs.map(function(d){ return d.data(); })
+    };
+  });
+}
+function carregarHorarios(){
+  var el = $("horarios");
+  if (!sel.barbeiro || !sel.dia){ el.innerHTML = '<p class="hint">Escolha o barbeiro e o dia.</p>'; return; }
+  if (!db){ el.innerHTML = '<p class="hint">Sem conexão com o banco de dados.</p>'; return; }
+  el.innerHTML = '<p class="hint">Carregando horários…</p>';
+  buscarOcupados(sel.barbeiro, sel.dia).then(function(r){
+    var livres = freeSlots(sel.dia, r.ocupados, r.pausas);
+    // se for hoje, esconde horários que já passaram
+    if (sel.dia === dateKey(new Date())){
+      var agora = new Date().getHours()*60 + new Date().getMinutes();
+      livres = livres.filter(function(h){ return toMin(h) > agora; });
+    }
+    if (!livres.length){ el.innerHTML = '<p class="hint">Nenhum horário livre nesse dia.</p>'; return; }
+    botoes(el, livres, sel.hora, function(h){ sel.hora = h; carregarHorarios(); });
+  }).catch(function(e){ el.innerHTML = ""; erroFirestore(e); });
+}
+function criarAgendamento(dados){
+  // reconfere se o slot continua livre antes de gravar
+  return buscarOcupados(dados.barbeiro, dados.data).then(function(r){
+    if (freeSlots(dados.data, r.ocupados, r.pausas).indexOf(dados.hora) === -1)
+      throw { code: "slot-ocupado" };
+    dados.criadoEm = firebase.firestore.FieldValue.serverTimestamp();
+    return db.collection(COL_AG).add(dados);
+  });
+}
+function agendarCliente(){
+  var nome = $("nomeCliente").value.trim();
+  if (!sel.barbeiro) return msg("Escolha o barbeiro.", false);
+  if (!sel.dia) return msg("Escolha o dia.", false);
+  if (!sel.hora) return msg("Escolha o horário.", false);
+  if (!nome) return msg("Digite seu nome.", false);
+  $("btnAgendar").disabled = true;
+  criarAgendamento({ barbeiro: sel.barbeiro, servico: sel.servico, data: sel.dia, hora: sel.hora, cliente: nome, origem: "cliente" })
+    .then(function(){
+      msg("Agendado! " + nome + ", " + sel.servico + " com " + sel.barbeiro + " — " + dayLabel(sel.dia, dateKey(new Date())) + " às " + sel.hora + ".", true);
+      sel.hora = null; carregarHorarios();
+    })
+    .catch(function(e){
+      if (e && e.code === "slot-ocupado"){ msg("Esse horário acabou de ser ocupado. Escolha outro.", false); sel.hora = null; carregarHorarios(); }
+      else erroFirestore(e);
+    })
+    .finally(function(){ $("btnAgendar").disabled = false; });
+}
+
+/* ===== Login do barbeiro =====
+   Senha guardada no Firestore (barbearia_config/senhas). Se o doc não
+   existir ou a leitura for negada, usa a senha inicial local "1234"
+   (ou a senha trocada salva neste aparelho). Ver README. */
+var loginSel = BARBEIROS[0];
+function renderLogin(){
+  botoes($("loginBarbeiros"), BARBEIROS, loginSel, function(b){ loginSel = b; renderLogin(); });
+}
+function senhaEsperada(barbeiro){
+  var local = null;
+  try { local = localStorage.getItem("barbearia_senha_" + barbeiro); } catch(e){}
+  if (!db) return Promise.resolve(local || "1234");
+  return db.collection(COL_CFG).doc("senhas").get()
+    .then(function(doc){
+      var s = doc.exists ? doc.data()[barbeiro] : null;
+      return s || local || "1234";
+    })
+    .catch(function(){ return local || "1234"; });
+}
+function loginBarbeiro(){
+  var digitada = $("senha").value.trim();
+  senhaEsperada(loginSel).then(function(esperada){
+    if (digitada !== esperada) return msg("Senha errada.", false);
+    eu = loginSel; $("senha").value = "";
+    try { localStorage.setItem("barbearia_logado", eu); } catch(e){}
+    abrirAgenda();
+  });
+}
+function logout(){
+  eu = null;
+  try { localStorage.removeItem("barbearia_logado"); } catch(e){}
+  if (unsubAgenda){ unsubAgenda(); unsubAgenda = null; }
+  showView("cliente");
+}
+function trocarSenha(){
+  var nova = $("novaSenha").value.trim();
+  if (nova.length < 4) return msg("A nova senha precisa de pelo menos 4 números/letras.", false);
+  try { localStorage.setItem("barbearia_senha_" + eu, nova); } catch(e){}
+  var dados = {}; dados[eu] = nova;
+  db.collection(COL_CFG).doc("senhas").set(dados, { merge: true })
+    .then(function(){ msg("Senha trocada.", true); $("novaSenha").value = ""; })
+    .catch(function(e){
+      if (e && e.code === "permission-denied")
+        msg("Senha salva só neste aparelho (o banco ainda não liberou a coleção de senhas).", false);
+      else erroFirestore(e);
+    });
+}
+
+/* ===== Agenda do barbeiro ===== */
+function abrirAgenda(){
+  showView("agenda");
+  $("agendaTitulo").textContent = "Agenda de " + eu;
+  agendaDia = nextOpenDays(new Date(), 7)[0];
+  primeiraCarga = true;
+  ouvirNovos();
+  renderAgenda();
+}
+function renderAgenda(){
+  var hoje = dateKey(new Date());
+  botoes($("agendaDias"), nextOpenDays(new Date(), 7), agendaDia,
+    function(d){ agendaDia = d; manual.hora = null; renderAgenda(); },
+    function(d){ return dayLabel(d, hoje); });
+  botoes($("manualServicos"), SERVICOS, manual.servico, function(s){ manual.servico = s; renderAgenda(); });
+  var slots = slotsForDate(agendaDia);
+  var fimOpts = slots.concat([toHHMM(toMin(slots[slots.length-1]) + 30)]);
+  $("pausaInicio").innerHTML = slots.map(function(h){ return '<option>' + h + '</option>'; }).join("");
+  $("pausaFim").innerHTML = fimOpts.map(function(h){ return '<option>' + h + '</option>'; }).join("");
+  $("pausaInicio").value = "12:00"; $("pausaFim").value = "13:00";
+  carregarAgenda();
+}
+function carregarAgenda(){
+  if (!db) return;
+  Promise.all([
+    db.collection(COL_AG).where("barbeiro","==",eu).where("data","==",agendaDia).get(),
+    db.collection(COL_PA).where("barbeiro","==",eu).where("data","==",agendaDia).get()
+  ]).then(function(res){
+    var ags = res[0].docs.map(function(d){ var o = d.data(); o.id = d.id; return o; })
+      .sort(function(a,b){ return a.hora < b.hora ? -1 : 1; });
+    var pausas = res[1].docs.map(function(d){ var o = d.data(); o.id = d.id; return o; });
+    var lista = $("agendaLista"); lista.innerHTML = "";
+    if (!ags.length) lista.innerHTML = '<p class="hint">Nenhum cliente marcado nesse dia.</p>';
+    ags.forEach(function(a){
+      var div = document.createElement("div"); div.className = "card";
+      div.innerHTML = '<div><div class="hora">' + a.hora + '</div><div class="det">' +
+        escapeHtml(a.cliente) + " · " + escapeHtml(a.servico) + "</div></div>";
+      var btn = document.createElement("button"); btn.className = "danger"; btn.textContent = "Cancelar";
+      btn.onclick = function(){
+        if (!confirm("Cancelar " + a.cliente + " às " + a.hora + "?")) return;
+        db.collection(COL_AG).doc(a.id).delete().then(carregarAgenda).catch(erroFirestore);
+      };
+      div.appendChild(btn); lista.appendChild(div);
+    });
+    var pl = $("pausasLista"); pl.innerHTML = "";
+    pausas.forEach(function(p){
+      var div = document.createElement("div"); div.className = "card";
+      div.innerHTML = '<div><div class="hora">' + p.inicio + " – " + p.fim + '</div><div class="det">Pausa / almoço</div></div>';
+      var btn = document.createElement("button"); btn.className = "danger"; btn.textContent = "Remover";
+      btn.onclick = function(){ db.collection(COL_PA).doc(p.id).delete().then(renderAgenda).catch(erroFirestore); };
+      div.appendChild(btn); pl.appendChild(div);
+    });
+    var livres = freeSlots(agendaDia, ags.map(function(a){ return a.hora; }), pausas);
+    botoes($("manualHorarios"), livres, manual.hora, function(h){ manual.hora = h; carregarAgenda(); });
+    if (!livres.length) $("manualHorarios").innerHTML = '<p class="hint">Nenhum horário livre.</p>';
+  }).catch(erroFirestore);
+}
+function escapeHtml(s){
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+    return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c];
+  });
+}
+function agendarManual(){
+  var nome = $("manualNome").value.trim();
+  if (!nome) return msg("Digite o nome do cliente.", false);
+  if (!manual.hora) return msg("Escolha o horário.", false);
+  criarAgendamento({ barbeiro: eu, servico: manual.servico, data: agendaDia, hora: manual.hora, cliente: nome, origem: "manual" })
+    .then(function(){ msg("Marcado: " + nome + " às " + manual.hora + ".", true); $("manualNome").value = ""; manual.hora = null; carregarAgenda(); })
+    .catch(function(e){
+      if (e && e.code === "slot-ocupado"){ msg("Esse horário acabou de ser ocupado.", false); carregarAgenda(); }
+      else erroFirestore(e);
+    });
+}
+function salvarPausa(){
+  var ini = $("pausaInicio").value, fim = $("pausaFim").value;
+  if (toMin(fim) <= toMin(ini)) return msg("O fim da pausa tem que ser depois do começo.", false);
+  db.collection(COL_PA).add({ barbeiro: eu, data: agendaDia, inicio: ini, fim: fim })
+    .then(function(){ msg("Pausa bloqueada: " + ini + " – " + fim + ".", true); renderAgenda(); })
+    .catch(erroFirestore);
+}
+
+/* ===== Notificação dentro do app ===== */
+function ouvirNovos(){
+  if (!db || unsubAgenda) return;
+  unsubAgenda = db.collection(COL_AG)
+    .where("barbeiro", "==", eu)
+    .where("data", ">=", dateKey(new Date()))
+    .onSnapshot(function(snap){
+      if (primeiraCarga){ primeiraCarga = false; return; }
+      snap.docChanges().forEach(function(ch){
+        if (ch.type !== "added") return;
+        var a = ch.doc.data();
+        if (a.origem === "manual") return;
+        var texto = "Novo agendamento: " + a.cliente + " · " + a.servico + " · " +
+          dayLabel(a.data, dateKey(new Date())) + " às " + a.hora;
+        var b = $("banner"); b.textContent = "🔔 " + texto; b.className = "banner show";
+        setTimeout(function(){ b.className = "banner"; }, 15000);
+        if ("Notification" in window && Notification.permission === "granted")
+          new Notification("Barbearia Pontal", { body: texto, icon: "logo.png" });
+        if (agendaDia === a.data) carregarAgenda();
+      });
+    }, function(e){ console.error(e); });
+}
+function ativarNotificacoes(){
+  if (!("Notification" in window)) return msg("Este aparelho não suporta notificações do navegador.", false);
+  Notification.requestPermission().then(function(p){
+    msg(p === "granted" ? "Notificações ativadas." : "Notificação não autorizada — o aviso continua aparecendo dentro do app.", p === "granted");
+  });
+}
+
+/* ===== Navegação ===== */
+function showView(v){
+  $("viewCliente").classList.toggle("hidden", v !== "cliente");
+  $("viewLogin").classList.toggle("hidden", v !== "login" && !(v === "barbeiro" && !eu));
+  $("viewAgenda").classList.toggle("hidden", v !== "agenda" && !(v === "barbeiro" && eu));
+  $("tabCliente").className = v === "cliente" ? "sel" : "";
+  $("tabBarbeiro").className = v === "cliente" ? "" : "sel";
+  if (v === "barbeiro" && eu) renderAgenda();
+}
+if (typeof document !== "undefined" && document.getElementById("servicos")){
+  sel.dia = nextOpenDays(new Date(), 7)[0];
+  renderCliente(); renderLogin();
+  try {
+    var salvo = localStorage.getItem("barbearia_logado");
+    if (salvo && BARBEIROS.indexOf(salvo) !== -1){ eu = salvo; loginSel = salvo; }
+  } catch(e){}
+  if (eu){ primeiraCarga = true; ouvirNovos(); }
+}
+</script>
+</body>
+</html>
