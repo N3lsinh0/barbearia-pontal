@@ -382,6 +382,13 @@ function renderCliente(){
   botoes($("barbeiros"), BARBEIROS, sel.barbeiro, function(b){ autoAvancarDia = false; sel.barbeiro = b; sel.hora = null; renderCliente(); carregarHorarios(); });
   var hoje = dateKey(new Date());
   var todosDias = nextOpenDays(new Date(), 21);
+  // hoje depois do fechamento (ou sem horário restante): tira o dia da lista
+  var _hoje = dateKey(new Date()), _dow = new Date().getDay();
+  var _fecha = _dow === 1 ? 17*60 : 20*60;
+  if (todosDias[0] === _hoje && new Date().getHours()*60 + new Date().getMinutes() >= _fecha - 30){
+    todosDias = todosDias.slice(1);
+    if (sel.dia === _hoje){ sel.dia = todosDias[0]; sel.hora = null; }
+  }
   var inicioDias = window._inicioDias || 0;
   if (sel.dia && todosDias.indexOf(sel.dia) > -1 && (todosDias.indexOf(sel.dia) < inicioDias || todosDias.indexOf(sel.dia) > inicioDias + 3))
     inicioDias = Math.floor(todosDias.indexOf(sel.dia) / 4) * 4;
