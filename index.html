@@ -448,5 +448,29 @@ if (typeof document !== "undefined" && document.getElementById("servicos")){
   if (eu){ primeiraCarga = true; ouvirNovos(); }
 }
 </script>
+
+<div id="instalarApp" style="display:none;position:fixed;left:12px;right:12px;bottom:12px;z-index:99;background:#f0deb8;color:#0a1633;border-radius:14px;padding:14px;text-align:center;font-weight:700;box-shadow:0 4px 18px rgba(0,0,0,.5)">
+  <div style="margin-bottom:10px">Instale o app da Barbearia Pontal</div>
+  <button id="btnInstalar" style="background:#0a1633;color:#f0deb8;border:0;border-radius:10px;padding:12px 22px;font-size:16px;font-weight:700">Instalar app</button>
+  <button id="btnInstalarNao" style="background:transparent;border:0;color:#0a1633;padding:12px;font-size:15px">Agora não</button>
+</div>
+<script>
+(function(){
+  if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(function(){}); }
+  var promptInstalar=null;
+  window.addEventListener('beforeinstallprompt',function(e){
+    e.preventDefault(); promptInstalar=e;
+    if(!localStorage.getItem('pontal_instalar_nao')) document.getElementById('instalarApp').style.display='block';
+  });
+  document.getElementById('btnInstalar').onclick=function(){
+    document.getElementById('instalarApp').style.display='none';
+    if(promptInstalar){ promptInstalar.prompt(); }
+  };
+  document.getElementById('btnInstalarNao').onclick=function(){
+    document.getElementById('instalarApp').style.display='none';
+    localStorage.setItem('pontal_instalar_nao','1');
+  };
+})();
+</script>
 </body>
 </html>
