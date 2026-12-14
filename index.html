@@ -78,7 +78,6 @@
   <input id="nomeCliente" type="text" placeholder="Seu nome" autocomplete="name">
   <label>Telefone / WhatsApp (opcional)</label>
   <input id="telefoneCliente" type="tel" placeholder="(12) 99999-9999" autocomplete="tel">
-  <label class="check"><input type="checkbox" id="lembreteCliente" checked> Quero lembrete 1h antes neste aparelho</label>
   <button class="big" id="btnAgendar" onclick="agendarCliente()">Agendar</button>
 
   <h2>Lista de espera</h2>
@@ -415,7 +414,7 @@ function agendarCliente(){
   var dadosAg = { barbeiro: sel.barbeiro, servico: sel.servico, data: sel.dia, hora: sel.hora, cliente: nome, telefone: tel, origem: "cliente" };
   criarAgendamento(dadosAg)
     .then(function(){
-      if ($("lembreteCliente").checked) salvarLembrete(dadosAg);
+      salvarLembrete(dadosAg);
       msg("Agendado! " + nome + ", " + sel.servico + " com " + sel.barbeiro + " — " + dayLabel(sel.dia, dateKey(new Date())) + " às " + sel.hora + ".", true);
       sel.hora = null; carregarHorarios();
     })
