@@ -107,8 +107,7 @@
 <header style="position:relative">
   <button id="tabBarbeiro" title="Login do barbeiro" aria-label="Login do barbeiro" onclick="showView(document.getElementById('viewCliente').classList.contains('hidden')?'cliente':'barbeiro')" style="display:none;position:absolute;top:2px;right:2px;width:38px;height:38px;min-height:38px;padding:0;border-radius:50%;font-size:19px;line-height:1">👤</button>
   <button title="Testar notificação" aria-label="Testar notificação" onclick="testarNotificacao()" style="position:absolute;top:2px;left:2px;width:38px;height:38px;min-height:38px;padding:0;border-radius:50%;font-size:17px;line-height:1">🔔</button>
-  <img id="logoPontal" src="logo.png" alt="Barbearia Pontal">
-  <button id="btnSecreto" aria-hidden="true" tabindex="-1" onclick="toqueSecreto()" style="position:fixed;right:0;top:40%;width:44px;height:120px;min-height:120px;padding:0;background:transparent;border:none;box-shadow:none;z-index:55"></button>
+  <img id="logoPontal" src="logo.png" alt="Barbearia Pontal" onclick="toqueSecreto()">
   <h1>BARBEARIA PONTAL</h1>
   <p class="sub">Segunda a sábado · 9h30 às 20h<br>Segunda até 17h · Domingo fechado</p>
 </header>
@@ -206,7 +205,7 @@
   <div id="visibilidadeWrap" class="hidden">
     <h2>Login do barbeiro</h2>
     <button class="big ghost" id="btnVisibilidade" style="color:var(--cream)" onclick="alternarVisibilidadeLogin()">Mostrar login do barbeiro: desligado</button>
-    <p class="hint">Ligado: o botão 👤 aparece pra todo mundo. Desligado: ninguém vê o login — só entra quem tocar 10 vezes no cantinho da tela. Quem já entrou continua dentro.</p>
+    <p class="hint">Ligado: o botão 👤 aparece pra todo mundo. Desligado: ninguém vê o login — só entra quem tocar 10 vezes na logo. Quem já entrou continua dentro.</p>
   </div>
 
   <h2>Trocar minha senha</h2>
@@ -518,7 +517,7 @@ function alternarVisibilidadeLogin(){
   aplicarVisibilidadeLogin();
   if (!db) return msg("Sem conexão: ajuste vale só neste aparelho.", false);
   db.collection(COL_CFG).doc("visibilidade").set({ mostrarLogin: loginVisivel }, { merge: true })
-    .then(function(){ msg(loginVisivel ? "Login do barbeiro visível pra todo mundo." : "Login do barbeiro escondido. Só entra com 10 toques no cantinho da tela.", true); })
+    .then(function(){ msg(loginVisivel ? "Login do barbeiro visível pra todo mundo." : "Login do barbeiro escondido. Só entra com 10 toques na logo.", true); })
     .catch(function(e){
       if (e && e.code === "permission-denied")
         msg("Ajuste vale só neste aparelho (o banco não liberou barbearia_config/visibilidade).", false);
