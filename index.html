@@ -399,7 +399,15 @@ function carregarHorarios(){
         var dias = nextOpenDays(new Date(), 7), i = dias.indexOf(sel.dia);
         if (i > -1 && i < dias.length - 1){ sel.dia = dias[i + 1]; sel.hora = null; renderCliente(); carregarHorarios(); return; }
       }
-      el.innerHTML = '<p class="hint">Nenhum horário livre nesse dia.</p>'; return;
+      var ehHoje = sel.dia === dateKey(new Date());
+      var dow = parseKey(sel.dia).getDay();
+      var fechaMin = dow === 1 ? 17*60 : 20*60;
+      var agoraMin = new Date().getHours()*60 + new Date().getMinutes();
+      if (ehHoje && agoraMin >= fechaMin)
+        el.innerHTML = '<p class="hint" style="grid-column:1/-1;text-align:center;font-family:Cinzel,Georgia,serif;letter-spacing:.18em;text-transform:uppercase;font-size:1rem;color:var(--cream)">⚔ Fechado ⚔</p>';
+      else
+        el.innerHTML = '<p class="hint">Nenhum horário livre nesse dia.</p>';
+      return;
     }
     autoAvancarDia = false;
     botoes(el, livres, sel.hora, function(h){ sel.hora = h; carregarHorarios(); });
