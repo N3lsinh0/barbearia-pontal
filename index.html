@@ -667,7 +667,7 @@ function verificarLembretes(){
     if (quando.getTime() < agora - 2*3600*1000){ mudou = true; return false; } // vencido, limpa
     if (!l.avisado && quando.getTime() - agora <= 60*60*1000 && quando.getTime() > agora){
       l.avisado = true; mudou = true;
-      var texto = "Lembrete: seu horário na Barbearia Pontal é hoje às " + l.hora + " com " + l.barbeiro + " (" + l.servico + ").";
+      var texto = "Lembrete: seu horário na Barbearia Pontal é hoje às " + l.hora + ".";
       var b = $("banner"); if (b){ b.textContent = "⏰ " + texto; b.className = "banner show";
         setTimeout(function(){ b.className = "banner"; }, 20000); }
       if (typeof notificarCelular === "function") notificarCelular("Barbearia Pontal", texto);
@@ -1052,7 +1052,7 @@ function confirmarApp(texto){
 
 <script>
 function testarNotificacao(){
-  var texto="Lembrete: seu horário na Barbearia Pontal é hoje às 18:40 com Adriano (Corte + Barba).";
+  var texto="Lembrete: seu horário na Barbearia Pontal é hoje às 18:40.";
   notificarCelular("Barbearia Pontal", texto);
 }
 </script>
