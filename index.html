@@ -73,29 +73,41 @@
 
 <!-- LOGIN BARBEIRO -->
 <main id="viewLogin" class="hidden">
-  <h2>Login do barbeiro</h2>
-  <div class="grid g3" id="loginBarbeiros"></div>
+  <h2>Login</h2>
+  <div class="grid g2" id="loginBarbeiros"></div>
   <label for="senha">Senha</label>
   <input id="senha" type="password" inputmode="numeric" placeholder="Senha">
   <button class="big" onclick="loginBarbeiro()">Entrar</button>
-  <p class="hint">Primeiro acesso: senha inicial <b>1234</b>. Depois de entrar, troque a senha na sua agenda.</p>
+  <p class="hint">Primeiro acesso: senha inicial <b>1234</b>. Depois de entrar, troque a senha na agenda.</p>
 </main>
 
 <!-- AGENDA BARBEIRO -->
 <main id="viewAgenda" class="hidden">
   <h2 id="agendaTitulo">Minha agenda</h2>
-  <div class="grid g4" id="agendaDias"></div>
+  <div id="adminFiltroWrap" class="hidden">
+    <label>Ver agenda de</label>
+    <div class="grid g4" id="adminFiltro"></div>
+  </div>
+  <div class="grid g4" id="agendaDias" style="margin-top:12px"></div>
   <div id="agendaLista" style="margin-top:16px"></div>
 
   <h2>Marcar cliente</h2>
-  <input id="manualNome" type="text" placeholder="Nome do cliente">
+  <div id="manualBarbeiroWrap" class="hidden">
+    <label>Barbeiro</label>
+    <div class="grid g3" id="manualBarbeiros"></div>
+  </div>
+  <input id="manualNome" type="text" placeholder="Nome do cliente" style="margin-top:12px">
   <label>Serviço</label>
   <div class="grid g2" id="manualServicos"></div>
   <label>Horário livre</label>
   <div class="grid g4" id="manualHorarios"></div>
   <button class="big" onclick="agendarManual()">Marcar</button>
 
-  <h2>Minha pausa / almoço deste dia</h2>
+  <h2 id="pausaTitulo">Minha pausa / almoço deste dia</h2>
+  <div id="pausaBarbeiroWrap" class="hidden">
+    <label>Barbeiro</label>
+    <div class="grid g3" id="pausaBarbeiros"></div>
+  </div>
   <div class="row">
     <div><label>Começa</label><select id="pausaInicio"></select></div>
     <div><label>Termina</label><select id="pausaFim"></select></div>
@@ -111,12 +123,20 @@
   <button class="big ghost" style="color:var(--bad);border-color:var(--bad)" onclick="logout()">Sair</button>
 </main>
 
+<footer style="margin-top:36px;text-align:center">
+  <button class="ghost" id="btnAtualizar" onclick="atualizarApp()" style="width:100%">🔄 Atualizar app</button>
+  <p class="hint" style="margin-top:10px">Atualizado em 14/12/2026</p>
+</footer>
+
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 "use strict";
 /* ===== Funções puras (testáveis) ===== */
 var BARBEIROS = ["Adriano", "Gustavo", "Felipe"];
+var MESTRE = "Nelsinho";
+var LOGIN_NOMES = BARBEIROS.concat([MESTRE]);
+function ehMestre(){ return eu === MESTRE; }
 var SERVICOS = ["Corte", "Corte + Barba"];
 
 function pad(n){ return (n < 10 ? "0" : "") + n; }
@@ -161,7 +181,7 @@ function dayLabel(key, todayKey){
   return key === todayKey ? "Hoje " + pad(d.getDate()) + "/" + pad(d.getMonth()+1) : base;
 }
 if (typeof module !== "undefined" && module.exports){
-  module.exports = { BARBEIROS, SERVICOS, slotsForDate, nextOpenDays, freeSlots, dateKey, dayLabel };
+  module.exports = { BARBEIROS, MESTRE, LOGIN_NOMES, SERVICOS, slotsForDate, nextOpenDays, freeSlots, dateKey, dayLabel };
 }
 
 /* ===== Firebase (mesmo projeto do Crafteiro) ===== */
@@ -179,7 +199,10 @@ var COL_AG = "barbearia_agendamentos", COL_PA = "barbearia_pausas", COL_CFG = "b
 
 /* ===== Estado ===== */
 var sel = { servico: SERVICOS[0], barbeiro: null, dia: null, hora: null };
-var manual = { servico: SERVICOS[0], hora: null };
+var manual = { servico: SERVICOS[0], hora: null, barbeiro: BARBEIROS[0] };
+var filtroBarbeiro = "Todos";
+var pausaBarbeiro = BARBEIROS[0];
+var agendaCache = { ags: [], pausas: [] };
 var eu = null;               // barbeiro logado
 var agendaDia = null;
 var unsubAgenda = null, primeiraCarga = true;
@@ -277,7 +300,7 @@ function agendarCliente(){
    (ou a senha trocada salva neste aparelho). Ver README. */
 var loginSel = BARBEIROS[0];
 function renderLogin(){
-  botoes($("loginBarbeiros"), BARBEIROS, loginSel, function(b){ loginSel = b; renderLogin(); });
+  botoes($("loginBarbeiros"), LOGIN_NOMES, loginSel, function(b){ loginSel = b; renderLogin(); });
 }
 function senhaEsperada(barbeiro){
   var local = null;
@@ -322,7 +345,12 @@ function trocarSenha(){
 /* ===== Agenda do barbeiro ===== */
 function abrirAgenda(){
   showView("agenda");
-  $("agendaTitulo").textContent = "Agenda de " + eu;
+  $("agendaTitulo").textContent = ehMestre() ? "Acesso total — Nelsinho" : "Agenda de " + eu;
+  $("adminFiltroWrap").classList.toggle("hidden", !ehMestre());
+  $("manualBarbeiroWrap").classList.toggle("hidden", !ehMestre());
+  $("pausaBarbeiroWrap").classList.toggle("hidden", !ehMestre());
+  $("pausaTitulo").textContent = ehMestre() ? "Pausa / almoço deste dia" : "Minha pausa / almoço deste dia";
+  if (unsubAgenda){ unsubAgenda(); unsubAgenda = null; }
   agendaDia = nextOpenDays(new Date(), 7)[0];
   primeiraCarga = true;
   ouvirNovos();
@@ -330,6 +358,15 @@ function abrirAgenda(){
 }
 function renderAgenda(){
   var hoje = dateKey(new Date());
+  if (ehMestre()){
+    botoes($("adminFiltro"), ["Todos"].concat(BARBEIROS), filtroBarbeiro, function(b){
+      filtroBarbeiro = b; manual.hora = null;
+      if (b !== "Todos"){ manual.barbeiro = b; pausaBarbeiro = b; }
+      renderAgenda();
+    });
+    botoes($("manualBarbeiros"), BARBEIROS, manual.barbeiro, function(b){ manual.barbeiro = b; manual.hora = null; renderAgenda(); });
+    botoes($("pausaBarbeiros"), BARBEIROS, pausaBarbeiro, function(b){ pausaBarbeiro = b; renderAgenda(); });
+  }
   botoes($("agendaDias"), nextOpenDays(new Date(), 7), agendaDia,
     function(d){ agendaDia = d; manual.hora = null; renderAgenda(); },
     function(d){ return dayLabel(d, hoje); });
@@ -343,35 +380,51 @@ function renderAgenda(){
 }
 function carregarAgenda(){
   if (!db) return;
-  Promise.all([
-    db.collection(COL_AG).where("barbeiro","==",eu).where("data","==",agendaDia).get(),
-    db.collection(COL_PA).where("barbeiro","==",eu).where("data","==",agendaDia).get()
-  ]).then(function(res){
-    var ags = res[0].docs.map(function(d){ var o = d.data(); o.id = d.id; return o; })
-      .sort(function(a,b){ return a.hora < b.hora ? -1 : 1; });
-    var pausas = res[1].docs.map(function(d){ var o = d.data(); o.id = d.id; return o; });
+  var alvos = ehMestre() ? BARBEIROS : [eu];
+  var pedidos = [];
+  alvos.forEach(function(b){
+    pedidos.push(db.collection(COL_AG).where("barbeiro","==",b).where("data","==",agendaDia).get());
+    pedidos.push(db.collection(COL_PA).where("barbeiro","==",b).where("data","==",agendaDia).get());
+  });
+  Promise.all(pedidos).then(function(res){
+    var ags = [], pausas = [];
+    res.forEach(function(snap, i){
+      snap.docs.forEach(function(d){
+        var o = d.data(); o.id = d.id;
+        if (i % 2 === 0) ags.push(o); else pausas.push(o);
+      });
+    });
+    agendaCache = { ags: ags, pausas: pausas };
+    var visiveis = ags.filter(function(a){ return !ehMestre() || filtroBarbeiro === "Todos" || a.barbeiro === filtroBarbeiro; })
+      .sort(function(a,b){ return a.hora !== b.hora ? (a.hora < b.hora ? -1 : 1) : (a.barbeiro < b.barbeiro ? -1 : 1); });
     var lista = $("agendaLista"); lista.innerHTML = "";
-    if (!ags.length) lista.innerHTML = '<p class="hint">Nenhum cliente marcado nesse dia.</p>';
-    ags.forEach(function(a){
+    if (!visiveis.length) lista.innerHTML = '<p class="hint">Nenhum cliente marcado nesse dia.</p>';
+    visiveis.forEach(function(a){
       var div = document.createElement("div"); div.className = "card";
       div.innerHTML = '<div><div class="hora">' + a.hora + '</div><div class="det">' +
-        escapeHtml(a.cliente) + " · " + escapeHtml(a.servico) + "</div></div>";
+        escapeHtml(a.cliente) + " · " + escapeHtml(a.servico) +
+        (ehMestre() ? " · " + escapeHtml(a.barbeiro) : "") + "</div></div>";
       var btn = document.createElement("button"); btn.className = "danger"; btn.textContent = "Cancelar";
       btn.onclick = function(){
-        if (!confirm("Cancelar " + a.cliente + " às " + a.hora + "?")) return;
+        if (!confirm("Cancelar " + a.cliente + " às " + a.hora + (ehMestre() ? " com " + a.barbeiro : "") + "?")) return;
         db.collection(COL_AG).doc(a.id).delete().then(carregarAgenda).catch(erroFirestore);
       };
       div.appendChild(btn); lista.appendChild(div);
     });
+    var pausasVis = pausas.filter(function(pp){ return !ehMestre() || filtroBarbeiro === "Todos" || pp.barbeiro === filtroBarbeiro; });
     var pl = $("pausasLista"); pl.innerHTML = "";
-    pausas.forEach(function(p){
+    pausasVis.forEach(function(pp){
       var div = document.createElement("div"); div.className = "card";
-      div.innerHTML = '<div><div class="hora">' + p.inicio + " – " + p.fim + '</div><div class="det">Pausa / almoço</div></div>';
+      div.innerHTML = '<div><div class="hora">' + pp.inicio + " – " + pp.fim + '</div><div class="det">Pausa / almoço' +
+        (ehMestre() ? " · " + escapeHtml(pp.barbeiro) : "") + '</div></div>';
       var btn = document.createElement("button"); btn.className = "danger"; btn.textContent = "Remover";
-      btn.onclick = function(){ db.collection(COL_PA).doc(p.id).delete().then(renderAgenda).catch(erroFirestore); };
+      btn.onclick = function(){ db.collection(COL_PA).doc(pp.id).delete().then(renderAgenda).catch(erroFirestore); };
       div.appendChild(btn); pl.appendChild(div);
     });
-    var livres = freeSlots(agendaDia, ags.map(function(a){ return a.hora; }), pausas);
+    var alvoManual = ehMestre() ? manual.barbeiro : eu;
+    var livres = freeSlots(agendaDia,
+      ags.filter(function(a){ return a.barbeiro === alvoManual; }).map(function(a){ return a.hora; }),
+      pausas.filter(function(pp){ return pp.barbeiro === alvoManual; }));
     botoes($("manualHorarios"), livres, manual.hora, function(h){ manual.hora = h; carregarAgenda(); });
     if (!livres.length) $("manualHorarios").innerHTML = '<p class="hint">Nenhum horário livre.</p>';
   }).catch(erroFirestore);
@@ -385,8 +438,8 @@ function agendarManual(){
   var nome = $("manualNome").value.trim();
   if (!nome) return msg("Digite o nome do cliente.", false);
   if (!manual.hora) return msg("Escolha o horário.", false);
-  criarAgendamento({ barbeiro: eu, servico: manual.servico, data: agendaDia, hora: manual.hora, cliente: nome, origem: "manual" })
-    .then(function(){ msg("Marcado: " + nome + " às " + manual.hora + ".", true); $("manualNome").value = ""; manual.hora = null; carregarAgenda(); })
+  criarAgendamento({ barbeiro: ehMestre() ? manual.barbeiro : eu, servico: manual.servico, data: agendaDia, hora: manual.hora, cliente: nome, origem: "manual" })
+    .then(function(){ msg("Marcado: " + nome + " às " + manual.hora + (ehMestre() ? " com " + manual.barbeiro : "") + ".", true); $("manualNome").value = ""; manual.hora = null; carregarAgenda(); })
     .catch(function(e){
       if (e && e.code === "slot-ocupado"){ msg("Esse horário acabou de ser ocupado.", false); carregarAgenda(); }
       else erroFirestore(e);
@@ -395,16 +448,17 @@ function agendarManual(){
 function salvarPausa(){
   var ini = $("pausaInicio").value, fim = $("pausaFim").value;
   if (toMin(fim) <= toMin(ini)) return msg("O fim da pausa tem que ser depois do começo.", false);
-  db.collection(COL_PA).add({ barbeiro: eu, data: agendaDia, inicio: ini, fim: fim })
-    .then(function(){ msg("Pausa bloqueada: " + ini + " – " + fim + ".", true); renderAgenda(); })
+  db.collection(COL_PA).add({ barbeiro: ehMestre() ? pausaBarbeiro : eu, data: agendaDia, inicio: ini, fim: fim })
+    .then(function(){ msg("Pausa bloqueada: " + ini + " – " + fim + (ehMestre() ? " (" + pausaBarbeiro + ")" : "") + ".", true); renderAgenda(); })
     .catch(erroFirestore);
 }
 
 /* ===== Notificação dentro do app ===== */
 function ouvirNovos(){
   if (!db || unsubAgenda) return;
-  unsubAgenda = db.collection(COL_AG)
-    .where("barbeiro", "==", eu)
+  var query = db.collection(COL_AG);
+  if (!ehMestre()) query = query.where("barbeiro", "==", eu);
+  unsubAgenda = query
     .where("data", ">=", dateKey(new Date()))
     .onSnapshot(function(snap){
       if (primeiraCarga){ primeiraCarga = false; return; }
@@ -412,7 +466,8 @@ function ouvirNovos(){
         if (ch.type !== "added") return;
         var a = ch.doc.data();
         if (a.origem === "manual") return;
-        var texto = "Novo agendamento: " + a.cliente + " · " + a.servico + " · " +
+        var texto = "Novo agendamento: " + a.cliente + " · " + a.servico +
+          (ehMestre() ? " com " + a.barbeiro : "") + " · " +
           dayLabel(a.data, dateKey(new Date())) + " às " + a.hora;
         var b = $("banner"); b.textContent = "🔔 " + texto; b.className = "banner show";
         setTimeout(function(){ b.className = "banner"; }, 15000);
@@ -426,6 +481,26 @@ function ativarNotificacoes(){
   if (!("Notification" in window)) return msg("Este aparelho não suporta notificações do navegador.", false);
   Notification.requestPermission().then(function(p){
     msg(p === "granted" ? "Notificações ativadas." : "Notificação não autorizada — o aviso continua aparecendo dentro do app.", p === "granted");
+  });
+}
+
+/* ===== Atualizar app ===== */
+function atualizarApp(){
+  var btn = $("btnAtualizar");
+  if (btn){ btn.disabled = true; btn.textContent = "Atualizando…"; }
+  var tarefas = [];
+  if ("caches" in window)
+    tarefas.push(caches.keys().then(function(keys){
+      return Promise.all(keys.map(function(k){ return caches.delete(k); }));
+    }).catch(function(){}));
+  if ("serviceWorker" in navigator)
+    tarefas.push(navigator.serviceWorker.getRegistrations().then(function(regs){
+      return Promise.all(regs.map(function(r){
+        return r.update().catch(function(){}).then(function(){ return r.unregister(); });
+      }));
+    }).catch(function(){}));
+  Promise.all(tarefas).then(function(){
+    location.replace(location.pathname + "?atualizado=" + Date.now());
   });
 }
 
@@ -443,7 +518,7 @@ if (typeof document !== "undefined" && document.getElementById("servicos")){
   renderCliente(); renderLogin();
   try {
     var salvo = localStorage.getItem("barbearia_logado");
-    if (salvo && BARBEIROS.indexOf(salvo) !== -1){ eu = salvo; loginSel = salvo; }
+    if (salvo && LOGIN_NOMES.indexOf(salvo) !== -1){ eu = salvo; loginSel = salvo; }
   } catch(e){}
   if (eu){ primeiraCarga = true; ouvirNovos(); }
 }
