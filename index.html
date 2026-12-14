@@ -94,7 +94,7 @@
   #viewCliente h2{font-size:.76rem;margin:8px 0 4px;letter-spacing:.14em}
   #viewCliente .grid{gap:6px}
   #servicos button,#barbeiros button{min-height:38px;padding:8px 6px;font-size:.9rem}
-  #dias{display:flex;flex-wrap:wrap} #dias button{flex:1 1 22%}
+  #dias{display:grid;grid-template-columns:1fr 1fr}
   #dias button{min-height:46px;padding:4px 1px;font-size:.8rem;line-height:1.35;white-space:pre-line}
   #horarios{grid-template-columns:repeat(5,1fr)}
   #horarios button{min-height:35px;padding:6px 1px;font-size:.86rem}
@@ -381,9 +381,20 @@ function renderCliente(){
   botoes($("servicos"), SERVICOS, sel.servico, function(s){ sel.servico = s; renderCliente(); });
   botoes($("barbeiros"), BARBEIROS, sel.barbeiro, function(b){ autoAvancarDia = false; sel.barbeiro = b; sel.hora = null; renderCliente(); carregarHorarios(); });
   var hoje = dateKey(new Date());
-  botoes($("dias"), nextOpenDays(new Date(), 7), sel.dia,
+  var todosDias = nextOpenDays(new Date(), 21);
+  var inicioDias = window._inicioDias || 0;
+  if (sel.dia && todosDias.indexOf(sel.dia) > -1 && (todosDias.indexOf(sel.dia) < inicioDias || todosDias.indexOf(sel.dia) > inicioDias + 3))
+    inicioDias = Math.floor(todosDias.indexOf(sel.dia) / 4) * 4;
+  window._inicioDias = inicioDias;
+  var diasVisiveis = todosDias.slice(inicioDias, inicioDias + 4);
+  botoes($("dias"), diasVisiveis, sel.dia,
     function(d){ autoAvancarDia = false; sel.dia = d; sel.hora = null; renderCliente(); carregarHorarios(); },
     function(d){ var p = parseKey(d); return (d === hoje ? "Hoje" : ["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"][p.getDay()]) + "\n" + pad(p.getDate()) + "/" + pad(p.getMonth()+1); });
+  var btnMais = document.createElement("button");
+  btnMais.textContent = inicioDias + 4 < todosDias.length ? "+ mais dias" : "↩ voltar";
+  btnMais.style.gridColumn = "1 / -1"; btnMais.style.minHeight = "34px";
+  btnMais.onclick = function(){ window._inicioDias = inicioDias + 4 < todosDias.length ? inicioDias + 4 : 0; renderCliente(); };
+  $("dias").appendChild(btnMais);
   /* avaliação desativada por enquanto (volta com Play Store) */
 }
 function buscarOcupados(barbeiro, dia){
@@ -1092,5 +1103,3 @@ function notificarCelular(titulo, texto){
 </script>
 </body>
 </html>
-
-<!-- v2 -->
