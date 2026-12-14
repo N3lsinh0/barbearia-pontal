@@ -105,9 +105,9 @@
 </head>
 <body>
 <header style="position:relative">
-  <button id="tabBarbeiro" title="Login do barbeiro" aria-label="Login do barbeiro" onclick="showView(document.getElementById('viewCliente').classList.contains('hidden')?'cliente':'barbeiro')" style="position:absolute;top:2px;right:2px;width:38px;height:38px;min-height:38px;padding:0;border-radius:50%;font-size:19px;line-height:1">👤</button>
+  <button id="tabBarbeiro" title="Login do barbeiro" aria-label="Login do barbeiro" onclick="showView(document.getElementById('viewCliente').classList.contains('hidden')?'cliente':'barbeiro')" style="display:none;position:absolute;top:2px;right:2px;width:38px;height:38px;min-height:38px;padding:0;border-radius:50%;font-size:19px;line-height:1">👤</button>
   <button title="Testar notificação" aria-label="Testar notificação" onclick="testarNotificacao()" style="position:absolute;top:2px;left:2px;width:38px;height:38px;min-height:38px;padding:0;border-radius:50%;font-size:17px;line-height:1">🔔</button>
-  <img src="logo.png" alt="Barbearia Pontal">
+  <img id="logoPontal" src="logo.png" alt="Barbearia Pontal" onclick="toqueLogo()">
   <h1>BARBEARIA PONTAL</h1>
   <p class="sub">Segunda a sábado · 9h30 às 20h<br>Segunda até 17h · Domingo fechado</p>
 </header>
@@ -202,6 +202,12 @@
   <div id="caixaComissoes"></div>
   <button class="big ghost" style="color:var(--cream)" onclick="salvarComissoes()">Salvar comissões</button>
 <!-- Avaliações (barbeiro) removida da interface em 14/12/2026 (recolocar depois) -->
+  <div id="visibilidadeWrap" class="hidden">
+    <h2>Login do barbeiro</h2>
+    <button class="big ghost" id="btnVisibilidade" style="color:var(--cream)" onclick="alternarVisibilidadeLogin()">Mostrar login do barbeiro: desligado</button>
+    <p class="hint">Ligado: o botão 👤 aparece pra todo mundo. Desligado: ninguém vê o login — só entra quem tocar 5 vezes na logo. Quem já entrou continua dentro.</p>
+  </div>
+
   <h2>Trocar minha senha</h2>
   <input id="novaSenha" type="password" inputmode="numeric" placeholder="Nova senha">
   <button class="big ghost" style="color:var(--cream)" onclick="trocarSenha()">Salvar nova senha</button>
@@ -216,7 +222,7 @@
 <script>
 "use strict";
 /* ===== Funções puras (testáveis) ===== */
-var BARBEIROS = ["Adriano", "Felipe", "Gustavo"];
+var BARBEIROS = ["Adriano", "Gustavo", "Felipe"];
 var MESTRE = "Nelsinho";
 var LOGIN_NOMES = BARBEIROS.concat([MESTRE]);
 function ehMestre(){ return eu === MESTRE; }
@@ -390,8 +396,9 @@ function renderCliente(){
     if (sel.dia === _hoje){ sel.dia = todosDias[0]; sel.hora = null; }
   }
   var inicioDias = window._inicioDias || 0;
-  if (sel.dia && todosDias.indexOf(sel.dia) > -1 && (todosDias.indexOf(sel.dia) < inicioDias || todosDias.indexOf(sel.dia) > inicioDias + 3))
+  if (window._ultimoDiaSel !== sel.dia && sel.dia && todosDias.indexOf(sel.dia) > -1 && (todosDias.indexOf(sel.dia) < inicioDias || todosDias.indexOf(sel.dia) > inicioDias + 3))
     inicioDias = Math.floor(todosDias.indexOf(sel.dia) / 4) * 4;
+  window._ultimoDiaSel = sel.dia;
   window._inicioDias = inicioDias;
   var diasVisiveis = todosDias.slice(inicioDias, inicioDias + 4);
   botoes($("dias"), diasVisiveis, sel.dia,
@@ -484,6 +491,48 @@ function agendarCliente(){
    existir ou a leitura for negada, usa a senha inicial local "1234"
    (ou a senha trocada salva neste aparelho). Ver README. */
 var loginSel = BARBEIROS[0];
+/* Visibilidade do botão de login (👤): escondido por padrão. O mestre
+   liga/desliga na agenda; o ajuste fica em barbearia_config/visibilidade
+   e vale em todos os aparelhos. Acesso secreto: 5 toques na logo. */
+var loginVisivel = false;
+var toquesLogo = 0, toquesLogoTimer = null;
+function aplicarVisibilidadeLogin(){
+  $("tabBarbeiro").style.display = loginVisivel ? "" : "none";
+  var b = $("btnVisibilidade");
+  if (b) b.textContent = "Mostrar login do barbeiro: " + (loginVisivel ? "ligado" : "desligado");
+}
+function carregarVisibilidadeLogin(){
+  aplicarVisibilidadeLogin();
+  if (!db) return;
+  db.collection(COL_CFG).doc("visibilidade").get()
+    .then(function(doc){
+      loginVisivel = !!(doc.exists && doc.data().mostrarLogin === true);
+      aplicarVisibilidadeLogin();
+    })
+    .catch(function(){ /* sem leitura: mantém escondido */ });
+}
+function alternarVisibilidadeLogin(){
+  if (!ehMestre()) return;
+  loginVisivel = !loginVisivel;
+  aplicarVisibilidadeLogin();
+  if (!db) return msg("Sem conexão: ajuste vale só neste aparelho.", false);
+  db.collection(COL_CFG).doc("visibilidade").set({ mostrarLogin: loginVisivel }, { merge: true })
+    .then(function(){ msg(loginVisivel ? "Login do barbeiro visível pra todo mundo." : "Login do barbeiro escondido. Só entra com 5 toques na logo.", true); })
+    .catch(function(e){
+      if (e && e.code === "permission-denied")
+        msg("Ajuste vale só neste aparelho (o banco não liberou barbearia_config/visibilidade).", false);
+      else erroFirestore(e);
+    });
+}
+function toqueLogo(){
+  toquesLogo++;
+  if (toquesLogoTimer) clearTimeout(toquesLogoTimer);
+  toquesLogoTimer = setTimeout(function(){ toquesLogo = 0; }, 2500);
+  if (toquesLogo >= 5){
+    toquesLogo = 0;
+    if (eu) abrirAgenda(); else { renderLogin(); showView("barbeiro"); }
+  }
+}
 function renderLogin(){
   botoes($("loginBarbeiros"), LOGIN_NOMES, loginSel, function(b){ loginSel = b; renderLogin(); });
 }
@@ -534,6 +583,8 @@ function abrirAgenda(){
   $("adminFiltroWrap").classList.toggle("hidden", !ehMestre());
   $("manualBarbeiroWrap").classList.toggle("hidden", !ehMestre());
   $("pausaBarbeiroWrap").classList.toggle("hidden", !ehMestre());
+  $("visibilidadeWrap").classList.toggle("hidden", !ehMestre());
+  aplicarVisibilidadeLogin();
   $("pausaTitulo").textContent = ehMestre() ? "Pausa / almoço deste dia" : "Minha pausa / almoço deste dia";
   if (unsubAgenda){ unsubAgenda(); unsubAgenda = null; }
   agendaDia = nextOpenDays(new Date(), 7)[0];
@@ -1015,7 +1066,7 @@ if (typeof document !== "undefined" && document.getElementById("servicos")){
     var restantes = slotsForDate(sel.dia).filter(function(h){ return toMin(h) > agoraMin; });
     if (!restantes.length && diasAbertos.length > 1) sel.dia = diasAbertos[1];
   }
-  renderCliente(); renderLogin(); carregarHorarios();
+  renderCliente(); renderLogin(); carregarHorarios(); carregarVisibilidadeLogin();
   try {
     var salvo = localStorage.getItem("barbearia_logado");
     if (salvo && LOGIN_NOMES.indexOf(salvo) !== -1){ eu = salvo; loginSel = salvo; }
