@@ -39,6 +39,14 @@
   .hidden{display:none!important}
   .hint{color:var(--mut);font-size:.88rem;line-height:1.45}
   label{display:block;margin:14px 0 8px;color:var(--mut);font-size:.92rem}
+  .thumb{width:64px;height:64px;border-radius:12px;object-fit:cover;border:1px solid var(--cream)}
+  .acoes{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+  a.wa{display:inline-block;border:1px solid var(--good);color:var(--good);border-radius:14px;padding:10px 14px;text-decoration:none;font-weight:700}
+  .mini{min-height:44px;padding:8px 12px}
+  .estrelas button{font-size:1.5rem;padding:10px 4px}
+  input[type=date]{color-scheme:dark}
+  .check{display:flex;gap:10px;align-items:center;color:var(--cream);font-size:.98rem;margin-top:16px}
+  .check input{width:24px;height:24px;accent-color:var(--cream)}
 </style>
 </head>
 <body>
@@ -68,7 +76,28 @@
   <div class="grid g4" id="horarios"><p class="hint">Escolha o barbeiro e o dia.</p></div>
   <h2>5 · Seu nome</h2>
   <input id="nomeCliente" type="text" placeholder="Seu nome" autocomplete="name">
+  <label>Telefone / WhatsApp (opcional)</label>
+  <input id="telefoneCliente" type="tel" placeholder="(12) 99999-9999" autocomplete="tel">
+  <label class="check"><input type="checkbox" id="lembreteCliente" checked> Quero lembrete 1h antes neste aparelho</label>
   <button class="big" id="btnAgendar" onclick="agendarCliente()">Agendar</button>
+
+  <h2>Lista de espera</h2>
+  <p class="hint">Horário lotado? Entre na lista do barbeiro e do dia escolhidos acima (serviço também é o escolhido). Se abrir vaga, a barbearia te chama no WhatsApp.</p>
+  <input id="esperaNome" type="text" placeholder="Seu nome" style="margin-top:10px">
+  <label>Telefone / WhatsApp</label>
+  <input id="esperaTelefone" type="tel" placeholder="(12) 99999-9999">
+  <button class="big ghost" style="color:var(--cream)" onclick="entrarEspera()">Entrar na lista de espera</button>
+
+  <h2>Avaliar atendimento</h2>
+  <p class="hint">Já cortou? Conta como foi.</p>
+  <input id="avalNome" type="text" placeholder="Seu nome (opcional)" style="margin-top:10px">
+  <label>Barbeiro</label>
+  <div class="grid g3" id="avalBarbeiros"></div>
+  <label>Nota</label>
+  <div class="grid estrelas" id="avalEstrelas" style="grid-template-columns:repeat(5,1fr)"></div>
+  <label>Comentário (opcional)</label>
+  <input id="avalComentario" type="text" placeholder="Como foi o atendimento?">
+  <button class="big ghost" style="color:var(--cream)" onclick="enviarAvaliacao()">Enviar avaliação</button>
 </main>
 
 <!-- LOGIN BARBEIRO -->
@@ -97,6 +126,8 @@
     <div class="grid g3" id="manualBarbeiros"></div>
   </div>
   <input id="manualNome" type="text" placeholder="Nome do cliente" style="margin-top:12px">
+  <label>Telefone / WhatsApp (opcional)</label>
+  <input id="manualTelefone" type="tel" placeholder="(12) 99999-9999">
   <label>Serviço</label>
   <div class="grid g2" id="manualServicos"></div>
   <label>Horário livre</label>
@@ -114,6 +145,33 @@
   </div>
   <button class="big ghost" style="color:var(--cream)" onclick="salvarPausa()">Bloquear pausa</button>
   <div id="pausasLista" style="margin-top:12px"></div>
+
+  <h2>Lista de espera</h2>
+  <div id="esperaLista"><p class="hint">Carregando…</p></div>
+
+  <h2>Histórico de clientes</h2>
+  <div class="row" style="grid-template-columns:1fr 1fr 1fr">
+    <button class="mini" onclick="mudarHistDia(-1)">◀ Anterior</button>
+    <button class="mini" onclick="histHoje()">Hoje</button>
+    <button class="mini" onclick="mudarHistDia(1)">Próximo ▶</button>
+  </div>
+  <label>Dia</label>
+  <input type="date" id="histData" onchange="histDataMudou()">
+  <div id="histLista" style="margin-top:14px"></div>
+  <label>Buscar cliente pelo nome</label>
+  <input id="histBusca" type="text" placeholder="Nome do cliente">
+  <button class="big ghost" style="color:var(--cream)" onclick="buscarCliente()">Buscar histórico</button>
+  <div id="buscaLista" style="margin-top:14px"></div>
+  <input type="file" id="fotoInput" accept="image/*" capture="environment" class="hidden">
+
+  <h2>Caixa e comissão</h2>
+  <div class="grid g3" id="caixaPeriodo"></div>
+  <div id="caixaLista" style="margin-top:14px"></div>
+  <div id="caixaComissoes"></div>
+  <button class="big ghost" style="color:var(--cream)" onclick="salvarComissoes()">Salvar comissões</button>
+
+  <h2>Avaliações</h2>
+  <div id="avalLista"><p class="hint">Carregando…</p></div>
 
   <h2>Trocar minha senha</h2>
   <input id="novaSenha" type="password" inputmode="numeric" placeholder="Nova senha">
@@ -180,8 +238,66 @@ function dayLabel(key, todayKey){
   var base = DIAS_SEMANA[d.getDay()] + " " + pad(d.getDate()) + "/" + pad(d.getMonth()+1);
   return key === todayKey ? "Hoje " + pad(d.getDate()) + "/" + pad(d.getMonth()+1) : base;
 }
+/* Valores internos — SÓ área do barbeiro/admin, nunca tela do cliente. */
+var VALORES = { "Corte": 30, "Corte + Barba": 45 };
+function resumoCaixa(ags, comissoes){
+  var out = {};
+  BARBEIROS.forEach(function(b){ out[b] = { cortes:0, barbas:0, total:0, pct:null, comissao:null }; });
+  (ags || []).forEach(function(a){
+    if (!out[a.barbeiro]) return;
+    if (a.servico === "Corte + Barba") out[a.barbeiro].barbas++; else out[a.barbeiro].cortes++;
+    out[a.barbeiro].total += VALORES[a.servico] || 0;
+  });
+  BARBEIROS.forEach(function(b){
+    var pct = comissoes ? comissoes[b] : null;
+    if (pct !== null && pct !== undefined && pct !== "" && !isNaN(+pct)){
+      out[b].pct = +pct;
+      out[b].comissao = Math.round(out[b].total * (+pct) / 100 * 100) / 100;
+    }
+  });
+  return out;
+}
+/* Período do caixa: Dia / Semana (seg–dom) / Mês, a partir de hoje. */
+function periodoRange(tipo, hojeKey){
+  var d = parseKey(hojeKey);
+  if (tipo === "Mês"){
+    var ini = new Date(d.getFullYear(), d.getMonth(), 1);
+    var fim = new Date(d.getFullYear(), d.getMonth()+1, 0);
+    return [dateKey(ini), dateKey(fim)];
+  }
+  if (tipo === "Semana"){
+    var dow = d.getDay(); // 0 dom
+    var volta = (dow === 0) ? 6 : dow - 1;
+    var seg = new Date(d); seg.setDate(d.getDate() - volta);
+    var dom = new Date(seg); dom.setDate(seg.getDate() + 6);
+    return [dateKey(seg), dateKey(dom)];
+  }
+  return [hojeKey, hojeKey];
+}
+function mediaAvaliacoes(avals){
+  var notas = (avals || []).map(function(a){ return +a.nota; }).filter(function(n){ return n >= 1 && n <= 5; });
+  if (!notas.length) return { media: null, total: 0 };
+  var soma = notas.reduce(function(x,y){ return x+y; }, 0);
+  return { media: Math.round(soma / notas.length * 10) / 10, total: notas.length };
+}
+function historicoDoDia(ags, dia, filtro){
+  return (ags || []).filter(function(a){
+    return a.data === dia && (!filtro || filtro === "Todos" || a.barbeiro === filtro);
+  }).sort(function(a,b){ return a.hora !== b.hora ? (a.hora < b.hora ? -1 : 1) : (a.barbeiro < b.barbeiro ? -1 : 1); });
+}
+function digitosTelefone(t){
+  var d = String(t || "").replace(/\D/g, "");
+  if (d.length === 10 || d.length === 11) d = "55" + d;
+  return d;
+}
+function linkWhatsApp(telefone, texto){
+  var d = digitosTelefone(telefone);
+  if (d.length < 12) return null;
+  return "https://wa.me/" + d + "?text=" + encodeURIComponent(texto);
+}
+function fmtReal(v){ return "R$ " + Number(v || 0).toFixed(2).replace(".", ","); }
 if (typeof module !== "undefined" && module.exports){
-  module.exports = { BARBEIROS, MESTRE, LOGIN_NOMES, SERVICOS, slotsForDate, nextOpenDays, freeSlots, dateKey, dayLabel };
+  module.exports = { BARBEIROS, MESTRE, LOGIN_NOMES, SERVICOS, VALORES, slotsForDate, nextOpenDays, freeSlots, dateKey, dayLabel, resumoCaixa, periodoRange, mediaAvaliacoes, historicoDoDia, digitosTelefone, linkWhatsApp };
 }
 
 /* ===== Firebase (mesmo projeto do Crafteiro) ===== */
@@ -196,6 +312,7 @@ var FIREBASE_CONFIG = {
 var db = null;
 try { firebase.initializeApp(FIREBASE_CONFIG); db = firebase.firestore(); } catch(e){ db = null; }
 var COL_AG = "barbearia_agendamentos", COL_PA = "barbearia_pausas", COL_CFG = "barbearia_config";
+var COL_ESPERA = "barbearia_espera", COL_AVAL = "barbearia_avaliacoes", COL_FOTOS = "barbearia_fotos";
 
 /* ===== Estado ===== */
 var sel = { servico: SERVICOS[0], barbeiro: null, dia: null, hora: null };
@@ -206,6 +323,9 @@ var agendaCache = { ags: [], pausas: [] };
 var eu = null;               // barbeiro logado
 var agendaDia = null;
 var unsubAgenda = null, primeiraCarga = true;
+var histDia = null, caixaTipo = "Dia", comissoes = {};
+var avalSel = { barbeiro: null, nota: 0 };
+var fotoAlvo = null;
 
 function $(id){ return document.getElementById(id); }
 function msg(texto, ok){
@@ -238,6 +358,15 @@ function renderCliente(){
   botoes($("dias"), nextOpenDays(new Date(), 7), sel.dia,
     function(d){ sel.dia = d; sel.hora = null; renderCliente(); carregarHorarios(); },
     function(d){ return dayLabel(d, hoje); });
+  botoes($("avalBarbeiros"), BARBEIROS, avalSel.barbeiro, function(b){ avalSel.barbeiro = b; renderCliente(); });
+  var est = $("avalEstrelas"); est.innerHTML = "";
+  [1,2,3,4,5].forEach(function(n){
+    var b = document.createElement("button");
+    b.textContent = n <= avalSel.nota ? "★" : "☆";
+    if (n <= avalSel.nota) b.className = "sel";
+    b.onclick = function(){ avalSel.nota = n; renderCliente(); };
+    est.appendChild(b);
+  });
 }
 function buscarOcupados(barbeiro, dia){
   return Promise.all([
@@ -282,8 +411,11 @@ function agendarCliente(){
   if (!sel.hora) return msg("Escolha o horário.", false);
   if (!nome) return msg("Digite seu nome.", false);
   $("btnAgendar").disabled = true;
-  criarAgendamento({ barbeiro: sel.barbeiro, servico: sel.servico, data: sel.dia, hora: sel.hora, cliente: nome, origem: "cliente" })
+  var tel = $("telefoneCliente").value.trim();
+  var dadosAg = { barbeiro: sel.barbeiro, servico: sel.servico, data: sel.dia, hora: sel.hora, cliente: nome, telefone: tel, origem: "cliente" };
+  criarAgendamento(dadosAg)
     .then(function(){
+      if ($("lembreteCliente").checked) salvarLembrete(dadosAg);
       msg("Agendado! " + nome + ", " + sel.servico + " com " + sel.barbeiro + " — " + dayLabel(sel.dia, dateKey(new Date())) + " às " + sel.hora + ".", true);
       sel.hora = null; carregarHorarios();
     })
@@ -352,9 +484,12 @@ function abrirAgenda(){
   $("pausaTitulo").textContent = ehMestre() ? "Pausa / almoço deste dia" : "Minha pausa / almoço deste dia";
   if (unsubAgenda){ unsubAgenda(); unsubAgenda = null; }
   agendaDia = nextOpenDays(new Date(), 7)[0];
+  histDia = dateKey(new Date());
   primeiraCarga = true;
   ouvirNovos();
   renderAgenda();
+  carregarComissoes().then(carregarCaixa);
+  carregarHistorico(); carregarAvaliacoes();
 }
 function renderAgenda(){
   var hoje = dateKey(new Date());
@@ -403,13 +538,19 @@ function carregarAgenda(){
       var div = document.createElement("div"); div.className = "card";
       div.innerHTML = '<div><div class="hora">' + a.hora + '</div><div class="det">' +
         escapeHtml(a.cliente) + " · " + escapeHtml(a.servico) +
-        (ehMestre() ? " · " + escapeHtml(a.barbeiro) : "") + "</div></div>";
+        (ehMestre() ? " · " + escapeHtml(a.barbeiro) : "") +
+        (a.telefone ? "<br>" + escapeHtml(a.telefone) : "") + "</div></div>";
+      var acoes = document.createElement("div"); acoes.className = "acoes";
+      var linkWa = linkWhatsApp(a.telefone, "Olá " + a.cliente + "! Lembrete da Barbearia Pontal: seu horário é " +
+        dayLabel(a.data, dateKey(new Date())) + " às " + a.hora + " com " + a.barbeiro + ". Te esperamos!");
+      if (linkWa){
+        var wa = document.createElement("a"); wa.className = "wa"; wa.textContent = "WhatsApp";
+        wa.href = linkWa; wa.target = "_blank"; wa.rel = "noopener";
+        acoes.appendChild(wa);
+      }
       var btn = document.createElement("button"); btn.className = "danger"; btn.textContent = "Cancelar";
-      btn.onclick = function(){
-        if (!confirm("Cancelar " + a.cliente + " às " + a.hora + (ehMestre() ? " com " + a.barbeiro : "") + "?")) return;
-        db.collection(COL_AG).doc(a.id).delete().then(carregarAgenda).catch(erroFirestore);
-      };
-      div.appendChild(btn); lista.appendChild(div);
+      btn.onclick = function(){ cancelarAgendamento(a); };
+      acoes.appendChild(btn); div.appendChild(acoes); lista.appendChild(div);
     });
     var pausasVis = pausas.filter(function(pp){ return !ehMestre() || filtroBarbeiro === "Todos" || pp.barbeiro === filtroBarbeiro; });
     var pl = $("pausasLista"); pl.innerHTML = "";
@@ -428,6 +569,7 @@ function carregarAgenda(){
     botoes($("manualHorarios"), livres, manual.hora, function(h){ manual.hora = h; carregarAgenda(); });
     if (!livres.length) $("manualHorarios").innerHTML = '<p class="hint">Nenhum horário livre.</p>';
   }).catch(erroFirestore);
+  carregarEspera();
 }
 function escapeHtml(s){
   return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
@@ -438,8 +580,8 @@ function agendarManual(){
   var nome = $("manualNome").value.trim();
   if (!nome) return msg("Digite o nome do cliente.", false);
   if (!manual.hora) return msg("Escolha o horário.", false);
-  criarAgendamento({ barbeiro: ehMestre() ? manual.barbeiro : eu, servico: manual.servico, data: agendaDia, hora: manual.hora, cliente: nome, origem: "manual" })
-    .then(function(){ msg("Marcado: " + nome + " às " + manual.hora + (ehMestre() ? " com " + manual.barbeiro : "") + ".", true); $("manualNome").value = ""; manual.hora = null; carregarAgenda(); })
+  criarAgendamento({ barbeiro: ehMestre() ? manual.barbeiro : eu, servico: manual.servico, data: agendaDia, hora: manual.hora, cliente: nome, telefone: $("manualTelefone").value.trim(), origem: "manual" })
+    .then(function(){ msg("Marcado: " + nome + " às " + manual.hora + (ehMestre() ? " com " + manual.barbeiro : "") + ".", true); $("manualNome").value = ""; $("manualTelefone").value = ""; manual.hora = null; carregarAgenda(); })
     .catch(function(e){
       if (e && e.code === "slot-ocupado"){ msg("Esse horário acabou de ser ocupado.", false); carregarAgenda(); }
       else erroFirestore(e);
@@ -484,6 +626,316 @@ function ativarNotificacoes(){
   });
 }
 
+/* ===== Lembrete pro cliente (neste aparelho) =====
+   Limitação honesta: só avisa com o app aberto (ou reaberto) neste
+   aparelho e com notificação autorizada. Não é push de servidor. */
+function salvarLembrete(dados){
+  try {
+    var lista = JSON.parse(localStorage.getItem("pontal_lembretes") || "[]");
+    lista.push({ barbeiro: dados.barbeiro, servico: dados.servico, data: dados.data, hora: dados.hora, cliente: dados.cliente, avisado: false });
+    localStorage.setItem("pontal_lembretes", JSON.stringify(lista));
+  } catch(e){}
+  if ("Notification" in window && Notification.permission === "default")
+    Notification.requestPermission().catch(function(){});
+}
+function verificarLembretes(){
+  var lista;
+  try { lista = JSON.parse(localStorage.getItem("pontal_lembretes") || "[]"); } catch(e){ return; }
+  if (!lista.length) return;
+  var agora = Date.now(), mudou = false;
+  lista = lista.filter(function(l){
+    var quando = parseKey(l.data); quando.setHours(+l.hora.split(":")[0], +l.hora.split(":")[1], 0, 0);
+    if (quando.getTime() < agora - 2*3600*1000){ mudou = true; return false; } // vencido, limpa
+    if (!l.avisado && quando.getTime() - agora <= 60*60*1000 && quando.getTime() > agora){
+      l.avisado = true; mudou = true;
+      var texto = "Lembrete: seu horário na Barbearia Pontal é hoje às " + l.hora + " com " + l.barbeiro + " (" + l.servico + ").";
+      var b = $("banner"); if (b){ b.textContent = "⏰ " + texto; b.className = "banner show";
+        setTimeout(function(){ b.className = "banner"; }, 20000); }
+      if ("Notification" in window && Notification.permission === "granted")
+        new Notification("Barbearia Pontal", { body: texto, icon: "logo.png" });
+    }
+    return true;
+  });
+  if (mudou) try { localStorage.setItem("pontal_lembretes", JSON.stringify(lista)); } catch(e){}
+}
+
+/* ===== Lista de espera ===== */
+function entrarEspera(){
+  var nome = $("esperaNome").value.trim();
+  var tel = $("esperaTelefone").value.trim();
+  if (!sel.barbeiro) return msg("Escolha o barbeiro (passo 2) para entrar na lista de espera.", false);
+  if (!sel.dia) return msg("Escolha o dia (passo 3) para entrar na lista de espera.", false);
+  if (!nome) return msg("Digite seu nome para a lista de espera.", false);
+  if (digitosTelefone(tel).length < 12) return msg("Digite seu WhatsApp com DDD para a lista de espera.", false);
+  db.collection(COL_ESPERA).add({
+    cliente: nome, telefone: tel, barbeiro: sel.barbeiro, servico: sel.servico, data: sel.dia,
+    criadoEm: firebase.firestore.FieldValue.serverTimestamp()
+  }).then(function(){
+    msg("Você entrou na lista de espera de " + sel.barbeiro + " (" + dayLabel(sel.dia, dateKey(new Date())) + "). Se abrir vaga, te chamamos no WhatsApp.", true);
+    $("esperaNome").value = ""; $("esperaTelefone").value = "";
+  }).catch(erroFirestore);
+}
+function alvosVisiveis(){ return ehMestre() ? BARBEIROS : [eu]; }
+function carregarEspera(){
+  var el = $("esperaLista"); if (!el || !db || !eu) return;
+  db.collection(COL_ESPERA).where("data", ">=", dateKey(new Date())).get().then(function(snap){
+    var itens = snap.docs.map(function(d){ var o = d.data(); o.id = d.id; return o; })
+      .filter(function(e){ return alvosVisiveis().indexOf(e.barbeiro) !== -1; })
+      .filter(function(e){ return !ehMestre() || filtroBarbeiro === "Todos" || e.barbeiro === filtroBarbeiro; })
+      .sort(function(a,b){ return a.data !== b.data ? (a.data < b.data ? -1 : 1) : 0; });
+    el.innerHTML = itens.length ? "" : '<p class="hint">Ninguém na lista de espera.</p>';
+    itens.forEach(function(e){
+      var div = document.createElement("div"); div.className = "card";
+      div.innerHTML = '<div><div class="hora">' + dayLabel(e.data, dateKey(new Date())) + '</div><div class="det">' +
+        escapeHtml(e.cliente) + " · " + escapeHtml(e.servico) +
+        (ehMestre() ? " · " + escapeHtml(e.barbeiro) : "") +
+        (e.telefone ? "<br>" + escapeHtml(e.telefone) : "") + "</div></div>";
+      var acoes = document.createElement("div"); acoes.className = "acoes";
+      var linkWa = linkWhatsApp(e.telefone, "Olá " + e.cliente + "! Aqui é da Barbearia Pontal: abriu um horário com " +
+        e.barbeiro + " " + dayLabel(e.data, dateKey(new Date())) + ". Quer agendar?");
+      if (linkWa){
+        var wa = document.createElement("a"); wa.className = "wa"; wa.textContent = "Chamar";
+        wa.href = linkWa; wa.target = "_blank"; wa.rel = "noopener"; acoes.appendChild(wa);
+      }
+      var btn = document.createElement("button"); btn.className = "danger"; btn.textContent = "Remover";
+      btn.onclick = function(){ db.collection(COL_ESPERA).doc(e.id).delete().then(carregarEspera).catch(erroFirestore); };
+      acoes.appendChild(btn); div.appendChild(acoes); el.appendChild(div);
+    });
+  }).catch(function(e){
+    el.innerHTML = '<p class="hint">Lista de espera ainda não liberada no banco (regra da coleção barbearia_espera pendente).</p>';
+    console.error(e);
+  });
+}
+function cancelarAgendamento(a){
+  if (!confirm("Cancelar " + a.cliente + " às " + a.hora + (ehMestre() ? " com " + a.barbeiro : "") + "?")) return;
+  db.collection(COL_AG).doc(a.id).delete().then(function(){
+    carregarAgenda();
+    // avisa se tem gente esperando esse barbeiro/dia
+    db.collection(COL_ESPERA).where("data", "==", a.data).get().then(function(snap){
+      var esperando = snap.docs.map(function(d){ return d.data(); })
+        .filter(function(e){ return e.barbeiro === a.barbeiro; });
+      if (esperando.length){
+        var texto = "Abriu vaga: " + a.hora + " com " + a.barbeiro + " (" + dayLabel(a.data, dateKey(new Date())) +
+          "). " + esperando.length + " na lista de espera: " + esperando.map(function(e){ return e.cliente; }).join(", ") + ".";
+        var b = $("banner"); b.textContent = "🔔 " + texto; b.className = "banner show";
+        setTimeout(function(){ b.className = "banner"; }, 20000);
+        if ("Notification" in window && Notification.permission === "granted")
+          new Notification("Barbearia Pontal — lista de espera", { body: texto, icon: "logo.png" });
+      }
+    }).catch(function(){});
+  }).catch(erroFirestore);
+}
+
+/* ===== Histórico de clientes + foto do corte ===== */
+function mudarHistDia(delta){
+  var d = parseKey(histDia || dateKey(new Date())); d.setDate(d.getDate() + delta);
+  histDia = dateKey(d); carregarHistorico();
+}
+function histHoje(){ histDia = dateKey(new Date()); carregarHistorico(); }
+function histDataMudou(){ if ($("histData").value){ histDia = $("histData").value; carregarHistorico(); } }
+function cardHistorico(a, fotos){
+  var div = document.createElement("div"); div.className = "card";
+  var foto = (fotos || []).filter(function(f){
+    return f.cliente === a.cliente && f.data === a.data && f.barbeiro === a.barbeiro;
+  })[0];
+  div.innerHTML = (foto ? '<img class="thumb" src="' + foto.foto + '" alt="Foto do corte">' : "") +
+    '<div style="flex:1"><div class="hora">' + a.hora + " · " + dayLabel(a.data, dateKey(new Date())) + '</div><div class="det">' +
+    escapeHtml(a.cliente) + " · " + escapeHtml(a.servico) +
+    (ehMestre() ? " · " + escapeHtml(a.barbeiro) : "") +
+    (a.telefone ? "<br>" + escapeHtml(a.telefone) : "") + "</div></div>";
+  var btn = document.createElement("button"); btn.className = "mini ghost"; btn.style.color = "var(--cream)";
+  btn.textContent = foto ? "Trocar foto" : "📷 Foto";
+  btn.onclick = function(){ fotoAlvo = a; $("fotoInput").click(); };
+  div.appendChild(btn);
+  return div;
+}
+function carregarHistorico(){
+  var el = $("histLista"); if (!el || !db || !eu) return;
+  if (!histDia) histDia = dateKey(new Date());
+  $("histData").value = histDia;
+  el.innerHTML = '<p class="hint">Carregando histórico…</p>';
+  Promise.all([
+    db.collection(COL_AG).where("data", "==", histDia).get(),
+    db.collection(COL_FOTOS).where("data", "==", histDia).get().catch(function(){ return { docs: [] }; })
+  ]).then(function(res){
+    var ags = res[0].docs.map(function(d){ var o = d.data(); o.id = d.id; return o; })
+      .filter(function(a){ return alvosVisiveis().indexOf(a.barbeiro) !== -1; });
+    var fotos = res[1].docs.map(function(d){ return d.data(); });
+    var lista = historicoDoDia(ags, histDia, ehMestre() ? filtroBarbeiro : "Todos");
+    el.innerHTML = lista.length ? "" : '<p class="hint">Nenhum atendimento em ' + dayLabel(histDia, dateKey(new Date())) + '.</p>';
+    lista.forEach(function(a){ el.appendChild(cardHistorico(a, fotos)); });
+  }).catch(erroFirestore);
+}
+function buscarCliente(){
+  var termo = $("histBusca").value.trim();
+  var el = $("buscaLista");
+  if (!termo) return msg("Digite o nome do cliente para buscar.", false);
+  el.innerHTML = '<p class="hint">Buscando…</p>';
+  // prefixo no Firestore (sensível a maiúsculas) + filtro no aparelho
+  var variantes = [termo, termo.charAt(0).toUpperCase() + termo.slice(1)];
+  Promise.all(variantes.map(function(v){
+    return db.collection(COL_AG).where("cliente", ">=", v).where("cliente", "<=", v + "\uf8ff").get();
+  })).then(function(res){
+    var vistos = {}, ags = [];
+    res.forEach(function(snap){ snap.docs.forEach(function(d){
+      if (vistos[d.id]) return; vistos[d.id] = true;
+      var o = d.data(); o.id = d.id; ags.push(o);
+    }); });
+    ags = ags.filter(function(a){
+      return alvosVisiveis().indexOf(a.barbeiro) !== -1 &&
+        a.cliente.toLowerCase().indexOf(termo.toLowerCase()) !== -1;
+    }).sort(function(a,b){ return a.data !== b.data ? (a.data > b.data ? -1 : 1) : (a.hora > b.hora ? -1 : 1); });
+    if (!ags.length){ el.innerHTML = '<p class="hint">Nenhum cliente encontrado com esse nome (a busca usa o começo do nome como foi digitado no agendamento).</p>'; return; }
+    return db.collection(COL_FOTOS).where("cliente", ">=", variantes[0]).where("cliente", "<=", variantes[0] + "\uf8ff").get()
+      .catch(function(){ return { docs: [] }; })
+      .then(function(snapF){
+        var fotos = snapF.docs.map(function(d){ return d.data(); });
+        el.innerHTML = '<p class="hint">' + ags.length + ' atendimento(s) encontrado(s).</p>';
+        ags.forEach(function(a){ el.appendChild(cardHistorico(a, fotos)); });
+      });
+  }).catch(erroFirestore);
+}
+function comprimirFoto(file){
+  return new Promise(function(resolve, reject){
+    var img = new Image();
+    var url = URL.createObjectURL(file);
+    img.onload = function(){
+      URL.revokeObjectURL(url);
+      var tamanhos = [800, 640, 480], qualidades = [0.72, 0.6, 0.5];
+      for (var i = 0; i < tamanhos.length; i++){
+        var escala = Math.min(1, tamanhos[i] / Math.max(img.width, img.height));
+        var canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * escala);
+        canvas.height = Math.round(img.height * escala);
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        var dataUrl = canvas.toDataURL("image/jpeg", qualidades[i]);
+        if (dataUrl.length < 900000) return resolve(dataUrl); // limite 1MB/doc Firestore
+      }
+      reject(new Error("foto-grande"));
+    };
+    img.onerror = reject;
+    img.src = url;
+  });
+}
+if (typeof document !== "undefined") document.addEventListener("change", function(ev){
+  if (!ev.target || ev.target.id !== "fotoInput") return;
+  var file = ev.target.files && ev.target.files[0];
+  ev.target.value = "";
+  if (!file || !fotoAlvo) return;
+  var alvo = fotoAlvo;
+  comprimirFoto(file).then(function(dataUrl){
+    return db.collection(COL_FOTOS).add({
+      cliente: alvo.cliente, barbeiro: alvo.barbeiro, data: alvo.data, foto: dataUrl,
+      criadoEm: firebase.firestore.FieldValue.serverTimestamp()
+    });
+  }).then(function(){
+    msg("Foto do corte salva no histórico de " + alvo.cliente + ".", true);
+    carregarHistorico();
+  }).catch(function(e){
+    if (e && e.message === "foto-grande") msg("Foto muito grande, tente outra.", false);
+    else erroFirestore(e);
+  });
+});
+
+/* ===== Caixa do dia + comissão (só barbeiro/admin) ===== */
+function carregarComissoes(){
+  if (!db) return Promise.resolve();
+  return db.collection(COL_CFG).doc("comissoes").get()
+    .then(function(doc){ comissoes = doc.exists ? doc.data() : {}; })
+    .catch(function(){ comissoes = {}; });
+}
+function carregarCaixa(){
+  var el = $("caixaLista"); if (!el || !db || !eu) return;
+  botoes($("caixaPeriodo"), ["Dia", "Semana", "Mês"], caixaTipo, function(t){ caixaTipo = t; carregarCaixa(); });
+  var range = periodoRange(caixaTipo, dateKey(new Date()));
+  el.innerHTML = '<p class="hint">Carregando caixa…</p>';
+  db.collection(COL_AG).where("data", ">=", range[0]).get().then(function(snap){
+    var ags = snap.docs.map(function(d){ return d.data(); })
+      .filter(function(a){ return a.data <= range[1] && alvosVisiveis().indexOf(a.barbeiro) !== -1; });
+    var resumo = resumoCaixa(ags, comissoes);
+    el.innerHTML = "";
+    var totalGeral = 0;
+    alvosVisiveis().forEach(function(b){
+      var r = resumo[b]; totalGeral += r.total;
+      var div = document.createElement("div"); div.className = "card";
+      div.innerHTML = '<div><div class="hora">' + escapeHtml(b) + " · " + fmtReal(r.total) + '</div><div class="det">' +
+        r.cortes + " corte(s) · " + r.barbas + " corte+barba" +
+        (r.comissao !== null ? "<br>Comissão (" + r.pct + "%): " + fmtReal(r.comissao) : "<br>Comissão: % não definido") +
+        "</div></div>";
+      el.appendChild(div);
+    });
+    if (ehMestre()){
+      var divT = document.createElement("div"); divT.className = "card";
+      divT.innerHTML = '<div><div class="hora">Total da barbearia · ' + fmtReal(totalGeral) + '</div><div class="det">' +
+        caixaTipo + " (" + dayLabel(range[0], dateKey(new Date())) + " a " + dayLabel(range[1], dateKey(new Date())) + ")</div></div>";
+      el.appendChild(divT);
+    }
+    var wrap = $("caixaComissoes"); wrap.innerHTML = "";
+    alvosVisiveis().forEach(function(b){
+      var lab = document.createElement("label");
+      lab.textContent = "Comissão de " + b + " (%)";
+      var inp = document.createElement("input");
+      inp.type = "number"; inp.inputMode = "decimal"; inp.min = "0"; inp.max = "100";
+      inp.placeholder = "Ex.: 50"; inp.id = "comissao_" + b;
+      inp.value = (comissoes[b] === undefined || comissoes[b] === null) ? "" : comissoes[b];
+      wrap.appendChild(lab); wrap.appendChild(inp);
+    });
+  }).catch(erroFirestore);
+}
+function salvarComissoes(){
+  var dados = {};
+  alvosVisiveis().forEach(function(b){
+    var v = $("comissao_" + b).value.trim();
+    dados[b] = v === "" ? null : +v;
+  });
+  db.collection(COL_CFG).doc("comissoes").set(dados, { merge: true })
+    .then(function(){ comissoes = Object.assign({}, comissoes, dados); msg("Comissões salvas.", true); carregarCaixa(); })
+    .catch(erroFirestore);
+}
+
+/* ===== Avaliações ===== */
+function enviarAvaliacao(){
+  if (!avalSel.barbeiro) return msg("Escolha o barbeiro na avaliação.", false);
+  if (!avalSel.nota) return msg("Toque nas estrelas para dar a nota.", false);
+  db.collection(COL_AVAL).add({
+    cliente: $("avalNome").value.trim(), barbeiro: avalSel.barbeiro, nota: avalSel.nota,
+    comentario: $("avalComentario").value.trim(), data: dateKey(new Date()),
+    criadoEm: firebase.firestore.FieldValue.serverTimestamp()
+  }).then(function(){
+    msg("Obrigado pela avaliação!", true);
+    $("avalNome").value = ""; $("avalComentario").value = ""; avalSel.nota = 0; renderCliente();
+  }).catch(erroFirestore);
+}
+function carregarAvaliacoes(){
+  var el = $("avalLista"); if (!el || !db || !eu) return;
+  db.collection(COL_AVAL).get().then(function(snap){
+    var avals = snap.docs.map(function(d){ var o = d.data(); o.id = d.id; return o; })
+      .filter(function(a){ return alvosVisiveis().indexOf(a.barbeiro) !== -1; })
+      .sort(function(a,b){ return (b.data || "") > (a.data || "") ? 1 : -1; });
+    el.innerHTML = "";
+    alvosVisiveis().forEach(function(b){
+      var doBarbeiro = avals.filter(function(a){ return a.barbeiro === b; });
+      var m = mediaAvaliacoes(doBarbeiro);
+      var div = document.createElement("div"); div.className = "card";
+      div.innerHTML = '<div><div class="hora">' + escapeHtml(b) + " · " +
+        (m.media === null ? "sem avaliações" : "★ " + String(m.media).replace(".", ",")) +
+        '</div><div class="det">' + m.total + " avaliação(ões)</div></div>";
+      el.appendChild(div);
+    });
+    avals.slice(0, 10).forEach(function(a){
+      var div = document.createElement("div"); div.className = "card";
+      div.innerHTML = '<div><div class="hora">' + "★".repeat(a.nota) + "☆".repeat(5 - a.nota) + '</div><div class="det">' +
+        escapeHtml(a.barbeiro) + (a.cliente ? " · " + escapeHtml(a.cliente) : "") +
+        " · " + dayLabel(a.data || dateKey(new Date()), dateKey(new Date())) +
+        (a.comentario ? "<br>" + escapeHtml(a.comentario) : "") + "</div></div>";
+      el.appendChild(div);
+    });
+  }).catch(function(e){
+    el.innerHTML = '<p class="hint">Avaliações ainda não liberadas no banco (regra da coleção barbearia_avaliacoes pendente).</p>';
+    console.error(e);
+  });
+}
+
 /* ===== Atualizar app ===== */
 function atualizarApp(){
   var btn = $("btnAtualizar");
@@ -521,6 +973,8 @@ if (typeof document !== "undefined" && document.getElementById("servicos")){
     if (salvo && LOGIN_NOMES.indexOf(salvo) !== -1){ eu = salvo; loginSel = salvo; }
   } catch(e){}
   if (eu){ primeiraCarga = true; ouvirNovos(); }
+  verificarLembretes();
+  setInterval(verificarLembretes, 60000);
 }
 </script>
 
