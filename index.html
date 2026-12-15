@@ -100,6 +100,19 @@
   #horarios button{min-height:33px;padding:6px 1px;font-size:.86rem}
   #viewCliente label{margin:0 0 4px;font-size:.88rem}
   #viewCliente input{min-height:36px;padding:9px 10px}
+  /* menu área do barbeiro (esboço v2) */
+  .menuBarbeiro{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .menuCard{display:flex;align-items:center;gap:10px;text-align:left;background:linear-gradient(160deg,#162c5c,#0e2049);border:3px double rgba(224,169,46,.8);border-radius:8px;padding:10px;min-height:64px;color:var(--cream)}
+  .menuCard .medalha{flex:0 0 38px;width:38px;height:38px;border:2px solid var(--cream);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.05rem;font-family:Cinzel,Georgia,serif}
+  .menuCard b{display:block;font-family:Cinzel,Georgia,serif;font-size:.92rem;line-height:1.15}
+  .menuCard small{display:block;color:var(--cream2);font-size:.76rem;margin-top:2px}
+  .saudacao{text-align:center;margin:4px 0 2px}
+  .saudacao .ola{font-size:1.05rem}
+  .saudacao .data{color:var(--cream2);font-size:.85rem}
+  .proximoCard{background:linear-gradient(180deg,#f6e7c4,#e8d5a8);color:var(--navy);border:3px double #b8860b;border-radius:10px;padding:12px;display:flex;align-items:center;gap:12px;margin-top:8px}
+  .proximoCard .horaMedalha{flex:0 0 58px;width:58px;height:58px;background:var(--navy);color:var(--cream);border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:Cinzel,Georgia,serif;font-weight:900;font-size:.95rem}
+  .proximoCard b{font-size:1.05rem}
+  .proximoCard .wa{margin-left:auto}
   /* área do barbeiro compacta: cartões menores */
   #viewAgenda h2{font-size:.82rem;margin:14px 0 6px}
   #viewAgenda .card{padding:8px 10px;margin-bottom:6px;gap:8px}
@@ -158,14 +171,33 @@
 
 <!-- AGENDA BARBEIRO -->
 <main id="viewAgenda" class="hidden">
-  <h2 id="agendaTitulo">Minha agenda</h2>
+  <h2 id="agendaTitulo">Área do barbeiro</h2>
+  <div class="saudacao"><div class="ola" id="saudacaoOla">✂ Olá ✂</div><div class="data" id="saudacaoData"></div></div>
+  <div id="menuBarbeiro" class="menuBarbeiro">
+    <button class="menuCard" onclick="mostrarSecao('agenda')"><span class="medalha">✂</span><span><b>Agenda do dia</b><small id="menuAgendaSub">horários</small></span></button>
+    <button class="menuCard" onclick="mostrarSecao('caixa')"><span class="medalha">$</span><span><b>Caixa</b><small>dia / semana / mês</small></span></button>
+    <button class="menuCard" onclick="mostrarSecao('historico')"><span class="medalha">☰</span><span><b>Histórico</b><small>dias anteriores</small></span></button>
+    <button class="menuCard" onclick="mostrarSecao('pausas')"><span class="medalha">◐</span><span><b>Pausas</b><small>almoço e folgas</small></span></button>
+    <button class="menuCard" onclick="mostrarSecao('marcar')"><span class="medalha">+</span><span><b>Marcar</b><small>manualmente</small></span></button>
+    <button class="menuCard" onclick="mostrarSecao('meubotao')"><span class="medalha">👤</span><span><b>Meu botão</b><small id="menuBotaoSub">ativar / desativar</small></span></button>
+  </div>
+  <div id="proximoWrap">
+    <h2 style="text-align:center">✂ Próximo horário ✂</h2>
+    <div id="proximoHorario"><p class="hint" style="text-align:center">Nenhum horário próximo hoje.</p></div>
+  </div>
+  <section id="secAgenda" class="hidden">
+  <button class="mini ghost" style="color:var(--cream)" onclick="mostrarSecao(null)">← Voltar</button>
+  <h2>Agenda do dia</h2>
   <div id="adminFiltroWrap" class="hidden">
     <label>Ver agenda de</label>
     <div class="grid g4" id="adminFiltro"></div>
   </div>
   <div class="grid g4" id="agendaDias" style="margin-top:12px"></div>
   <div id="agendaLista" style="margin-top:16px"></div>
+  </section>
 
+  <section id="secMarcar" class="hidden">
+  <button class="mini ghost" style="color:var(--cream)" onclick="mostrarSecao(null)">← Voltar</button>
   <h2>Marcar cliente</h2>
   <div id="manualBarbeiroWrap" class="hidden">
     <label>Barbeiro</label>
@@ -179,7 +211,10 @@
   <label>Horário livre</label>
   <div class="grid g4" id="manualHorarios"></div>
   <button class="big" onclick="agendarManual()">Marcar</button>
+  </section>
 
+  <section id="secPausas" class="hidden">
+  <button class="mini ghost" style="color:var(--cream)" onclick="mostrarSecao(null)">← Voltar</button>
   <h2 id="pausaTitulo">Minha pausa / almoço deste dia</h2>
   <div id="pausaBarbeiroWrap" class="hidden">
     <label>Barbeiro</label>
@@ -191,7 +226,10 @@
   </div>
   <button class="big ghost" style="color:var(--cream)" onclick="salvarPausa()">Bloquear pausa</button>
   <div id="pausasLista" style="margin-top:12px"></div>
+  </section>
 <!-- Lista de espera (barbeiro) removida da interface em 14/12/2026 (recolocar depois) -->
+  <section id="secHistorico" class="hidden">
+  <button class="mini ghost" style="color:var(--cream)" onclick="mostrarSecao(null)">← Voltar</button>
   <h2>Histórico de clientes</h2>
   <div class="row" style="grid-template-columns:1fr 1fr 1fr">
     <button class="mini" onclick="mudarHistDia(-1)">◀ Anterior</button>
@@ -205,11 +243,17 @@
   <input id="histBusca" type="text" placeholder="Nome do cliente">
   <button class="big ghost" style="color:var(--cream)" onclick="buscarCliente()">Buscar histórico</button>
   <div id="buscaLista" style="margin-top:14px"></div>
+  </section>
 
+  <section id="secCaixa" class="hidden">
+  <button class="mini ghost" style="color:var(--cream)" onclick="mostrarSecao(null)">← Voltar</button>
   <h2>Caixa</h2>
   <div class="grid g3" id="caixaPeriodo"></div>
   <div id="caixaLista" style="margin-top:14px"></div>
+  </section>
 <!-- Avaliações (barbeiro) removida da interface em 14/12/2026 (recolocar depois) -->
+  <section id="secMeubotao" class="hidden">
+  <button class="mini ghost" style="color:var(--cream)" onclick="mostrarSecao(null)">← Voltar</button>
   <div id="meuBotaoWrap">
     <h2>Meu botão 👤</h2>
     <button class="big ghost" id="btnMeuBotao" style="color:var(--cream)" onclick="alternarMeuBotao()">Ativar meu botão: desligado</button>
@@ -226,6 +270,7 @@
 
   <button class="big ghost" style="color:var(--cream)" onclick="ativarNotificacoes()">Ativar notificações</button>
   <button class="big ghost" style="color:var(--bad);border-color:var(--bad)" onclick="logout()">Sair</button>
+  </section>
 </main>
 
 
@@ -508,6 +553,8 @@ function aplicarVisibilidadeLogin(){
   $("tabBarbeiro").style.display = (!travaGeral && bonecoDe()) ? "" : "none";
   var b = $("btnMeuBotao");
   if (b) b.textContent = "Ativar meu botão: " + ((eu && bonecoDe() === eu) ? "ligado" : "desligado");
+  var ms = $("menuBotaoSub");
+  if (ms) ms.textContent = (eu && bonecoDe() === eu) ? "ligado 👤" : "ativar / desativar";
   var t = $("btnTrava");
   if (t) t.textContent = "Travar botão dos barbeiros: " + (travaGeral ? "ligado" : "desligado");
 }
@@ -605,9 +652,20 @@ function trocarSenha(){
 }
 
 /* ===== Agenda do barbeiro ===== */
+function mostrarSecao(nome){
+  var secs = { agenda:"secAgenda", marcar:"secMarcar", pausas:"secPausas", historico:"secHistorico", caixa:"secCaixa", meubotao:"secMeubotao" };
+  Object.keys(secs).forEach(function(k){ $(secs[k]).classList.toggle("hidden", k !== nome); });
+  $("menuBarbeiro").classList.toggle("hidden", !!nome);
+  $("proximoWrap").classList.toggle("hidden", !!nome);
+  window.scrollTo(0,0);
+}
 function abrirAgenda(){
   showView("agenda");
-  $("agendaTitulo").textContent = ehMestre() ? "Acesso total — Nelson" : "Agenda de " + eu;
+  $("agendaTitulo").textContent = "Área do barbeiro";
+  $("saudacaoOla").textContent = "✂ Olá, " + eu + (ehMestre() ? " (admin)" : "") + " ✂";
+  var _d = new Date();
+  $("saudacaoData").textContent = ["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"][_d.getDay()] + ", " + pad(_d.getDate()) + "/" + pad(_d.getMonth()+1);
+  mostrarSecao(null);
   $("adminFiltroWrap").classList.toggle("hidden", !ehMestre());
   $("manualBarbeiroWrap").classList.toggle("hidden", !ehMestre());
   $("pausaBarbeiroWrap").classList.toggle("hidden", !ehMestre());
@@ -662,6 +720,22 @@ function carregarAgenda(){
       });
     });
     agendaCache = { ags: ags, pausas: pausas };
+    var _hojeK = dateKey(new Date()), _agoraM = new Date().getHours()*60 + new Date().getMinutes();
+    var _prox = ags.filter(function(a){ return a.data === _hojeK && toMin(a.hora) > _agoraM && (ehMestre() ? (filtroBarbeiro === "Todos" || a.barbeiro === filtroBarbeiro) : a.barbeiro === eu); })
+      .sort(function(a,b){ return a.hora < b.hora ? -1 : 1; })[0];
+    var _sub = $("menuAgendaSub");
+    if (_sub) _sub.textContent = ags.filter(function(a){ return ehMestre() ? (filtroBarbeiro === "Todos" || a.barbeiro === filtroBarbeiro) : a.barbeiro === eu; }).length + " horário(s)";
+    var _pw = $("proximoHorario");
+    if (_pw){
+      if (_prox){
+        var _wa = linkWhatsApp(_prox.telefone, "Olá " + _prox.cliente + "! Lembrete da Barbearia Pontal: seu horário é hoje às " + _prox.hora + " com " + _prox.barbeiro + ". Te esperamos!");
+        _pw.innerHTML = '<div class="proximoCard"><div class="horaMedalha">' + _prox.hora + '</div><div><b>' +
+          escapeHtml(_prox.cliente) + '</b><div>' + escapeHtml(_prox.servico) + (ehMestre() ? " · " + escapeHtml(_prox.barbeiro) : "") + '</div></div>' +
+          (_wa ? '<a class="wa" target="_blank" rel="noopener" href="' + _wa + '">WhatsApp</a>' : "") + '</div>';
+      } else {
+        _pw.innerHTML = '<p class="hint" style="text-align:center">Nenhum horário próximo hoje.</p>';
+      }
+    }
     var visiveis = ags.filter(function(a){ return !ehMestre() || filtroBarbeiro === "Todos" || a.barbeiro === filtroBarbeiro; })
       .sort(function(a,b){ return a.hora !== b.hora ? (a.hora < b.hora ? -1 : 1) : (a.barbeiro < b.barbeiro ? -1 : 1); });
     var lista = $("agendaLista"); lista.innerHTML = "";
