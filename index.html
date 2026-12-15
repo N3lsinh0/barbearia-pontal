@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797299168">
+<meta name="app-versao" content="1797299264">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -44,6 +44,8 @@
   .msg.err{display:block;background:#3d1620;color:#ffe3e3}
   .banner{display:none;background:linear-gradient(180deg,#f6e7c4,#e3cb96);color:var(--navy);border:3px double var(--navy);border-radius:6px;padding:14px;margin-top:14px;font-weight:700}
   .banner.show{display:block}
+  .destacar{animation:destacarPulso 1.2s ease-in-out 2;border-radius:8px}
+  @keyframes destacarPulso{0%,100%{box-shadow:0 0 0 0 rgba(224,169,46,0)}50%{box-shadow:0 0 0 4px rgba(224,169,46,.95),0 0 22px rgba(224,169,46,.65)}}
   .card{background:linear-gradient(160deg,#1c3060,#122242);border:3px double rgba(240,222,184,.65);border-radius:8px;padding:14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 4px 12px rgba(0,0,0,.35)}
   .card .hora{font-family:Cinzel,Georgia,serif;font-size:1.2rem;font-weight:900;letter-spacing:.06em}
   .card .det{color:var(--mut);font-size:.98rem}
@@ -505,6 +507,22 @@ function msg(texto, ok){
   var m = $("msg"); m.textContent = texto; m.className = "msg " + (ok ? "ok" : "err");
   if (ok) setTimeout(function(){ m.className = "msg"; }, 6000);
 }
+/* Leva o usuário onde precisa arrumar: abre a seção, rola até o
+   campo/parte, destaca piscando e foca se for campo de digitar. */
+function levarAte(alvo, secao){
+  if (secao && typeof mostrarSecao === "function") mostrarSecao(secao);
+  var el = typeof alvo === "string" ? $(alvo) : alvo;
+  if (!el) return;
+  setTimeout(function(){
+    try { el.scrollIntoView({ behavior: "smooth", block: "center" }); } catch(e){}
+    el.classList.remove("destacar");
+    void el.offsetWidth; /* reinicia a animação */
+    el.classList.add("destacar");
+    setTimeout(function(){ el.classList.remove("destacar"); }, 2600);
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) && el.type !== "hidden")
+      try { el.focus({ preventScroll: true }); } catch(e){ el.focus(); }
+  }, 80);
+}
 function erroFirestore(e){
   console.error(e);
   if (e && e.code === "permission-denied")
@@ -606,11 +624,11 @@ function criarAgendamento(dados){
 }
 function agendarCliente(){
   var nome = $("nomeCliente").value.trim();
-  if (!sel.barbeiro) return msg("Escolha o barbeiro.", false);
-  if (!sel.dia) return msg("Escolha o dia.", false);
-  if (!sel.hora) return msg("Escolha o horário.", false);
-  if (!nome) return msg("Digite seu nome.", false);
-  if (!$("telefoneCliente").value.trim()) return msg("Digite seu WhatsApp.", false);
+  if (!sel.barbeiro){ msg("Escolha o barbeiro.", false); return levarAte("barbeiros"); }
+  if (!sel.dia){ msg("Escolha o dia.", false); return levarAte("dias"); }
+  if (!sel.hora){ msg("Escolha o horário.", false); return levarAte("horarios"); }
+  if (!nome){ msg("Digite seu nome.", false); mostrarEntrada(); return levarAte("entradaNome"); }
+  if (!$("telefoneCliente").value.trim()){ msg("Digite seu WhatsApp.", false); mostrarEntrada(); return levarAte("entradaWhats"); }
   $("btnAgendar").disabled = true;
   var tel = $("telefoneCliente").value.trim();
   var dadosAg = { barbeiro: sel.barbeiro, servico: sel.servico, data: sel.dia, hora: sel.hora, cliente: nome, telefone: tel, origem: "cliente" };
@@ -622,7 +640,7 @@ function agendarCliente(){
       sel.hora = null; aplicarClienteSalvo(); renderCliente(); carregarHorarios();
     })
     .catch(function(e){
-      if (e && e.code === "slot-ocupado"){ msg("Esse horário acabou de ser ocupado. Escolha outro.", false); sel.hora = null; carregarHorarios(); }
+      if (e && e.code === "slot-ocupado"){ msg("Esse horário acabou de ser ocupado. Escolha outro.", false); sel.hora = null; carregarHorarios(); levarAte("horarios"); }
       else erroFirestore(e);
     })
     .finally(function(){ $("btnAgendar").disabled = false; });
@@ -748,7 +766,7 @@ function senhaEsperada(barbeiro){
 function loginBarbeiro(){
   var digitada = $("senha").value.trim();
   senhaEsperada(loginSel).then(function(esperada){
-    if (digitada !== esperada) return msg("Senha errada.", false);
+    if (digitada !== esperada){ msg("Senha errada.", false); $("senha").value = ""; return levarAte("senha"); }
     eu = loginSel; $("senha").value = "";
     try { localStorage.setItem("barbearia_logado", eu); } catch(e){}
     abrirAgenda();
@@ -763,7 +781,7 @@ function logout(){
 }
 function trocarSenha(){
   var nova = $("novaSenha").value.trim();
-  if (nova.length < 4) return msg("A nova senha precisa de pelo menos 4 números/letras.", false);
+  if (nova.length < 4){ msg("A nova senha precisa de pelo menos 4 números/letras.", false); return levarAte("novaSenha", "meubotao"); }
   try { localStorage.setItem("barbearia_senha_" + eu, nova); } catch(e){}
   var dados = {}; dados[eu] = nova;
   db.collection(COL_CFG).doc("senhas").set(dados, { merge: true })
@@ -1003,14 +1021,14 @@ function carregarManualHorarios(){
 }
 function agendarManual(){
   var nome = $("manualNome").value.trim();
-  if (!nome) return msg("Digite o nome do cliente.", false);
-  if (!manual.dia) return msg("Escolha o dia.", false);
-  if (!manual.hora) return msg("Escolha o horário.", false);
+  if (!nome){ msg("Digite o nome do cliente.", false); return levarAte("manualNome", "marcar"); }
+  if (!manual.dia){ msg("Escolha o dia.", false); return levarAte("manualDias", "marcar"); }
+  if (!manual.hora){ msg("Escolha o horário.", false); return levarAte("manualHorarios", "marcar"); }
   var diaMarcado = manual.dia, horaMarcada = manual.hora;
   criarAgendamento({ barbeiro: ehMestre() ? manual.barbeiro : eu, servico: manual.servico, data: diaMarcado, hora: horaMarcada, cliente: nome, telefone: $("manualTelefone").value.trim(), origem: "manual" })
     .then(function(){ msg("Marcado: " + nome + " " + dayLabel(diaMarcado, dateKey(new Date())) + " às " + horaMarcada + (ehMestre() ? " com " + manual.barbeiro : "") + ".", true); $("manualNome").value = ""; $("manualTelefone").value = ""; manual.hora = null; carregarManualHorarios(); carregarAgenda(); })
     .catch(function(e){
-      if (e && e.code === "slot-ocupado"){ msg("Esse horário acabou de ser ocupado.", false); carregarManualHorarios(); }
+      if (e && e.code === "slot-ocupado"){ msg("Esse horário acabou de ser ocupado. Escolha outro.", false); carregarManualHorarios(); levarAte("manualHorarios", "marcar"); }
       else erroFirestore(e);
     });
 }
@@ -1038,7 +1056,7 @@ function tirarAlmoco(){
 }
 function salvarPausa(){
   var ini = $("pausaInicio").value, fim = $("pausaFim").value;
-  if (toMin(fim) <= toMin(ini)) return msg("O fim da pausa tem que ser depois do começo.", false);
+  if (toMin(fim) <= toMin(ini)){ msg("O fim da pausa tem que ser depois do começo.", false); return levarAte("pausaFim", "pausas"); }
   db.collection(COL_PA).add({ barbeiro: ehMestre() ? pausaBarbeiro : eu, data: agendaDia, inicio: ini, fim: fim })
     .then(function(){ msg("Pausa bloqueada: " + ini + " – " + fim + (ehMestre() ? " (" + pausaBarbeiro + ")" : "") + ".", true); renderAgenda(); })
     .catch(erroFirestore);
@@ -1299,11 +1317,11 @@ function fecharHistRetro(){ histRetro = null; $("histMarcar").classList.add("hid
 function salvarHistRetro(){
   if (!histRetro) return;
   var nome = $("histNome").value.trim();
-  if (!nome) return msg("Digite o nome do cliente.", false);
+  if (!nome){ msg("Digite o nome do cliente.", false); return levarAte("histNome", "historico"); }
   var r = histRetro;
   db.collection(COL_AG).where("barbeiro","==",r.barbeiro).where("data","==",r.data).get().then(function(snap){
     if (snap.docs.some(function(d){ var x=d.data(); return x.hora === r.hora && x.status!=="cancelado"; }))
-      return msg("Esse horário já está marcado.", false);
+      msg("Esse horário já está marcado.", false); return levarAte("histLista", "historico");
     return db.collection(COL_AG).add({ barbeiro:r.barbeiro, servico:histServico, data:r.data, hora:r.hora,
       cliente:nome, telefone:"", origem:"historico",
       criadoEm: firebase.firestore.FieldValue.serverTimestamp() }).then(function(){
@@ -1346,7 +1364,7 @@ function carregarHistorico(){
 function buscarCliente(){
   var termo = $("histBusca").value.trim();
   var el = $("buscaLista");
-  if (!termo) return msg("Digite o nome do cliente para buscar.", false);
+  if (!termo){ msg("Digite o nome do cliente para buscar.", false); return levarAte("histBusca", "historico"); }
   el.innerHTML = '<p class="hint">Buscando…</p>';
   // prefixo no Firestore (sensível a maiúsculas) + filtro no aparelho
   var variantes = [termo, termo.charAt(0).toUpperCase() + termo.slice(1)];
@@ -1493,8 +1511,8 @@ function entrarCliente(){
   var dig = whats.replace(/\D/g,"");
   if (dig.length > 11 && dig.indexOf("55") === 0) dig = dig.slice(2);
   var erro = $("entradaErro");
-  if (nome.length < 2){ erro.textContent = "Digite seu nome."; erro.style.display = "block"; return; }
-  if (dig.length < 10 || dig.length > 11){ erro.textContent = "Digite seu WhatsApp com DDD, ex.: (12) 99999-9999."; erro.style.display = "block"; return; }
+  if (nome.length < 2){ erro.textContent = "Digite seu nome."; erro.style.display = "block"; levarAte("entradaNome"); return; }
+  if (dig.length < 10 || dig.length > 11){ erro.textContent = "Digite seu WhatsApp com DDD, ex.: (12) 99999-9999."; erro.style.display = "block"; levarAte("entradaWhats"); return; }
   mascaraWhats($("entradaWhats")); whats = $("entradaWhats").value.trim();
   try { localStorage.setItem("barbearia_cliente", JSON.stringify({ nome: nome, whats: whats })); } catch(e){}
   aplicarClienteSalvo();
