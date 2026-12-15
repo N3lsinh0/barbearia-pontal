@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797296326">
+<meta name="app-versao" content="1797296865">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -292,7 +292,7 @@
   <div id="meuBotaoWrap">
     <h2>Meu botão 👤</h2>
     <button class="big ghost" id="btnMeuBotao" style="color:var(--cream)" onclick="alternarMeuBotao()">Ativar meu botão: desligado</button>
-    <p class="hint">Ativando, o boneco 👤 aparece no topo direito neste aparelho pra você clicar e ir direto pra sua parte. Desativando, ele some. Vale só neste aparelho.</p>
+    <p class="hint">Ativando, o boneco 👤 aparece no topo direito neste aparelho e você fica só na sua parte, sem ir pra tela do cliente. Pra voltar ao normal, desative aqui ou saia da sua conta. Vale só neste aparelho.</p>
     <div id="travaWrap" class="hidden">
       <button class="big ghost" id="btnTrava" style="color:var(--cream)" onclick="alternarTravaGeral()">Travar botão dos barbeiros: desligado</button>
       <p class="hint">Admin: travando, o boneco 👤 some pra todo mundo, mesmo quem ativou.</p>
@@ -584,6 +584,12 @@ var travaGeral = false;
 function bonecoDe(){
   try { return localStorage.getItem("barbearia_boneco"); } catch(e){ return null; }
 }
+/* Boneco ativado + barbeiro logado: fica só na parte dele, sem home.
+   Admin Nelson nunca fica preso. Sai desativando o Meu botão ou
+   saindo da conta. */
+function presoNaArea(){
+  return !!(eu && !ehMestre() && bonecoDe() === eu);
+}
 function aplicarVisibilidadeLogin(){
   $("tabBarbeiro").style.display = (!travaGeral && bonecoDe()) ? "" : "none";
   var b = $("btnMeuBotao");
@@ -610,7 +616,19 @@ function alternarMeuBotao(){
     else localStorage.setItem("barbearia_boneco", eu);
   } catch(e){}
   aplicarVisibilidadeLogin();
-  msg(bonecoDe() === eu ? "Seu botão 👤 apareceu no topo direito deste aparelho." : "Seu botão 👤 sumiu deste aparelho.", true);
+  if (presoNaArea()){
+    $("viewEntrada").classList.add("hidden");
+    abrirAgenda();
+    msg("Seu botão 👤 está ativado: você fica só na sua parte. Pra voltar, desative o Meu botão ou saia da conta.", true);
+  } else if (bonecoDe() === eu) {
+    /* admin: ativou, mas não fica preso */
+    msg("Seu botão 👤 apareceu no topo direito deste aparelho.", true);
+  } else {
+    /* desativou: volta ao normal, pra home */
+    msg("Seu botão 👤 sumiu deste aparelho.", true);
+    showView("cliente");
+    if (!aplicarClienteSalvo()) mostrarEntrada();
+  }
 }
 function alternarTravaGeral(){
   if (!ehMestre()) return;
@@ -626,6 +644,7 @@ function alternarTravaGeral(){
     });
 }
 function clicarBoneco(){
+  if (presoNaArea()){ abrirAgenda(); return; }
   if (!document.getElementById("viewCliente").classList.contains("hidden")){
     if (eu) { abrirAgenda(); return; }
     if (bonecoDe()) loginSel = bonecoDe();
@@ -671,6 +690,7 @@ function logout(){
   try { localStorage.removeItem("barbearia_logado"); } catch(e){}
   if (unsubAgenda){ unsubAgenda(); unsubAgenda = null; }
   showView("cliente");
+  if (!aplicarClienteSalvo()) mostrarEntrada();
 }
 function trocarSenha(){
   var nova = $("novaSenha").value.trim();
@@ -1120,6 +1140,7 @@ function aplicarClienteSalvo(){
   return true;
 }
 function mostrarEntrada(){
+  if (presoNaArea()){ $("viewEntrada").classList.add("hidden"); return; }
   var c = clienteSalvo();
   if (c){ $("entradaNome").value = c.nome; $("entradaWhats").value = c.whats; }
   $("entradaErro").style.display = "none";
@@ -1143,6 +1164,8 @@ function entrarCliente(){
 
 /* ===== Navegação ===== */
 function showView(v){
+  if (v === "cliente" && presoNaArea()) v = "agenda";
+  if (presoNaArea()) $("viewEntrada").classList.add("hidden");
   $("viewCliente").classList.toggle("hidden", v !== "cliente");
   $("viewLogin").classList.toggle("hidden", v !== "login" && !(v === "barbeiro" && !eu));
   $("viewAgenda").classList.toggle("hidden", v !== "agenda" && !(v === "barbeiro" && eu));
@@ -1165,7 +1188,8 @@ if (typeof document !== "undefined" && document.getElementById("servicos")){
     if (salvo && LOGIN_NOMES.indexOf(salvo) !== -1){ eu = salvo; loginSel = salvo; }
   } catch(e){}
   if (eu){ primeiraCarga = true; ouvirNovos(); }
-  if (!aplicarClienteSalvo() && !eu) mostrarEntrada();
+  if (presoNaArea()) abrirAgenda();
+  else if (!aplicarClienteSalvo() && !eu) mostrarEntrada();
   verificarLembretes();
   setInterval(verificarLembretes, 60000);
 }
