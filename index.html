@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797330330">
+<meta name="app-versao" content="1797330773">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -778,6 +778,7 @@ function criarAgendamento(dados){
   });
 }
 function agendarCliente(){
+  if (entradaPendente()){ mostrarEntrada(); return levarAte("entradaNome"); }
   var nome = $("nomeCliente").value.trim();
   if (!sel.barbeiro){ msg("Escolha o barbeiro.", false); return levarAte("barbeiros"); }
   if (!sel.dia){ msg("Escolha o dia.", false); return levarAte("dias"); }
@@ -938,7 +939,7 @@ function deslogar(){
   if (unsubAgenda){ unsubAgenda(); unsubAgenda = null; }
   aplicarVisibilidadeLogin();
   showView("cliente");
-  if (!aplicarClienteSalvo()) mostrarEntrada();
+  if (entradaPendente() || !aplicarClienteSalvo()) mostrarEntrada();
   msg("Você deslogou. Seu botão 👤 foi desligado neste aparelho.", true);
 }
 function logout(){ deslogar(); }
@@ -1835,14 +1836,22 @@ function aplicarClienteSalvo(){
   $("dadosTexto").textContent = "✂ " + c.nome + " · " + c.whats;
   return true;
 }
+function entradaPendente(){
+  try { return localStorage.getItem("barbearia_entrada_pendente") === "1"; } catch(e){ return false; }
+}
 function mostrarEntrada(){
   if (presoNaArea()){ $("viewEntrada").classList.add("hidden"); return; }
   var c = clienteSalvo();
-  if (c){ $("entradaNome").value = c.nome; $("entradaWhats").value = c.whats; }
+  if (entradaPendente()){ $("entradaNome").value = ""; $("entradaWhats").value = ""; }
+  else if (c){ $("entradaNome").value = c.nome; $("entradaWhats").value = c.whats; }
   $("entradaErro").style.display = "none";
   $("viewEntrada").classList.remove("hidden");
 }
-function trocarDados(){ mostrarEntrada(); }
+function trocarDados(){
+  try { localStorage.setItem("barbearia_entrada_pendente", "1"); } catch(e){}
+  mostrarEntrada();
+  msg("Preencha nome e WhatsApp e toque em Entrar pra continuar.", true);
+}
 function entrarCliente(){
   var nome = $("entradaNome").value.trim();
   var whats = $("entradaWhats").value.trim();
@@ -1852,7 +1861,7 @@ function entrarCliente(){
   if (nome.length < 2){ erro.textContent = "Digite seu nome."; erro.style.display = "block"; levarAte("entradaNome"); return; }
   if (dig.length < 10 || dig.length > 11){ erro.textContent = "Digite seu WhatsApp com DDD, ex.: (12) 99999-9999."; erro.style.display = "block"; levarAte("entradaWhats"); return; }
   mascaraWhats($("entradaWhats")); whats = $("entradaWhats").value.trim();
-  try { localStorage.setItem("barbearia_cliente", JSON.stringify({ nome: nome, whats: whats })); } catch(e){}
+  try { localStorage.setItem("barbearia_cliente", JSON.stringify({ nome: nome, whats: whats })); localStorage.removeItem("barbearia_entrada_pendente"); } catch(e){}
   aplicarClienteSalvo();
   $("viewEntrada").classList.add("hidden");
   msg("Bem-vindo, " + nome.split(" ")[0] + "! Escolha o serviço e o horário.", true);
@@ -1861,6 +1870,7 @@ function entrarCliente(){
 /* ===== Navegação ===== */
 function showView(v){
   if (v === "cliente" && presoNaArea()) v = "agenda";
+  if (v === "cliente" && entradaPendente() && !eu) mostrarEntrada();
   if (presoNaArea()) $("viewEntrada").classList.add("hidden");
   $("viewCliente").classList.toggle("hidden", v !== "cliente");
   $("viewLogin").classList.toggle("hidden", v !== "login" && !(v === "barbeiro" && !eu));
@@ -1885,7 +1895,7 @@ if (typeof document !== "undefined" && document.getElementById("servicos")){
   } catch(e){}
   if (eu){ primeiraCarga = true; ouvirNovos(); }
   if (presoNaArea()) abrirAgenda();
-  else if (!aplicarClienteSalvo() && !eu) mostrarEntrada();
+  else if (!eu && (entradaPendente() || !aplicarClienteSalvo())) mostrarEntrada();
   var _destinoUrl = destinoDaUrl();
   if (_destinoUrl){
     try { history.replaceState(null, "", location.pathname); } catch(e){}
