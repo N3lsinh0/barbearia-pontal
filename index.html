@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797299555">
+<meta name="app-versao" content="1797299735">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -100,8 +100,8 @@
   #viewCliente .grid{gap:6px}
   #servicos button,#barbeiros button{min-height:36px;padding:8px 6px;font-size:.9rem}
   #dias{display:grid;grid-template-columns:repeat(4,1fr)}
-  #dias button,#manualDias button,#agendaDias button,#histDias button{min-height:38px;padding:4px 1px;font-size:.72rem;line-height:1.35;white-space:pre-line}
-  #dias button.feriadoCard,#manualDias button.feriadoCard,#agendaDias button.feriadoCard,#histDias button.feriadoCard{font-size:.62rem;line-height:1.18;opacity:.55;border-style:dashed}
+  #dias button,#manualDias button,#agendaDias button,#histDias button,#pausaDias button{min-height:38px;padding:4px 1px;font-size:.72rem;line-height:1.35;white-space:pre-line}
+  #dias button.feriadoCard,#manualDias button.feriadoCard,#agendaDias button.feriadoCard,#histDias button.feriadoCard,#pausaDias button.feriadoCard,#dias button.folgaCard,#manualDias button.folgaCard,#agendaDias button.folgaCard,#pausaDias button.folgaCard{font-size:.62rem;line-height:1.18;opacity:.55;border-style:dashed}
   #horarios{grid-template-columns:repeat(5,1fr)}
   #horarios button{min-height:31px;padding:6px 1px;font-size:.86rem}
   #viewCliente label{margin:0 0 4px;font-size:.88rem}
@@ -257,10 +257,17 @@
 
   <section id="secPausas" class="hidden">
   <button class="mini ghost" style="color:var(--cream)" onclick="mostrarSecao(null)">← Voltar</button>
-  <h2 id="pausaTitulo">Minha pausa / almoço deste dia</h2>
+  <h2 id="pausaTitulo">Pausas, almoço e folgas</h2>
   <div id="pausaBarbeiroWrap" class="hidden">
     <label>Barbeiro</label>
     <div class="grid g3" id="pausaBarbeiros"></div>
+  </div>
+  <label>Dia</label>
+  <div class="grid g4" id="pausaDias"></div>
+  <p class="hint" id="pausaDiaStatus" style="text-align:center;margin:10px 0 6px"></p>
+  <div class="grid g2">
+    <button id="btnAbrirDia" onclick="definirDiaBarbeiro(true)">Abrir neste dia</button>
+    <button id="btnFecharDia" onclick="definirDiaBarbeiro(false)">Fechar (folga)</button>
   </div>
   <label>Almoço rápido 🍽</label>
   <div class="grid g2" id="almocoRapido">
@@ -268,7 +275,7 @@
     <button onclick="almocoRapido('12:30','13:30')">12:30 – 13:30</button>
     <button onclick="almocoRapido('13:00','14:00')">13:00 – 14:00</button>
     <button onclick="almocoAgora()">1h a partir de agora</button>
-    <button onclick="tirarAlmoco()" style="grid-column:1/-1">Tirar almoço de hoje</button>
+    <button onclick="tirarAlmoco()" style="grid-column:1/-1">Tirar almoço deste dia</button>
   </div>
   <div class="row">
     <div><label>Começa</label><select id="pausaInicio"></select></div>
@@ -399,14 +406,36 @@ function feriadoProximo(hojeKey, dias){
    Vésperas de Natal (24/12) e Ano Novo (31/12) até 19h30, 26/12 até 19h;
    Natal (25/12) e Ano Novo (01/01) fechados, sem aviso.
    Último início = 30 min antes de fechar. */
-function slotsForDate(key){
+function slotsHorarioNormal(key){
   var dow = parseKey(key).getDay(); // 0 dom, 1 seg
-  if (diaFechado(key)) return [];
   var md = key.slice(5);
   var fecha = (md==="12-24" || md==="12-31") ? 19*60+30 : (md==="12-26" ? 19*60 : (dow === 1 ? 17*60 : 20*60));
   var slots = [];
   for (var t = 9*60+30; t <= fecha - 30; t += 30) slots.push(toHHMM(t));
   return slots;
+}
+function slotsForDate(key){
+  if (diaFechado(key)) return [];
+  return slotsHorarioNormal(key);
+}
+/* Folga/abertura do barbeiro num dia: registros em barbearia_pausas
+   com tipo "folga" (fecha o dia só pra ele) ou "abertura" (ele abre
+   num feriado que a barbearia fecharia; domingo e feriado local
+   20/01 e 16/03 continuam fechados pra todos). */
+function estadoDiaBarbeiro(pausas){
+  var estado = null;
+  (pausas || []).forEach(function(p){
+    if (p.tipo === "folga") estado = "folga";
+    else if (p.tipo === "abertura" && estado !== "folga") estado = "abertura";
+  });
+  return estado;
+}
+function diaAbertoParaBarbeiro(key, pausas){
+  if (parseKey(key).getDay() === 0 || feriadoLocal(key)) return false;
+  var estado = estadoDiaBarbeiro(pausas);
+  if (estado === "folga") return false;
+  if (estado === "abertura") return true;
+  return !diaFechado(key);
 }
 /* Próximos N dias abertos (pula domingo e feriado fechado). */
 function nextOpenDays(from, n){
@@ -434,12 +463,16 @@ function nextDaysComFeriado(from, n){
 }
 /* Remove ocupados e slots dentro de pausa [inicio, fim). */
 function freeSlots(key, ocupados, pausas){
+  if (!diaAbertoParaBarbeiro(key, pausas)) return [];
   var occ = {};
   (ocupados || []).forEach(function(h){ occ[h] = true; });
-  return slotsForDate(key).filter(function(h){
+  return slotsHorarioNormal(key).filter(function(h){
     if (occ[h]) return false;
     var m = toMin(h);
-    return !(pausas || []).some(function(p){ return m >= toMin(p.inicio) && m < toMin(p.fim); });
+    return !(pausas || []).some(function(p){
+      return p.tipo !== "abertura" && p.tipo !== "folga" &&
+        m >= toMin(p.inicio) && m < toMin(p.fim);
+    });
   });
 }
 var DIAS_SEMANA = ["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"];
@@ -450,13 +483,29 @@ function dayLabel(key, todayKey){
 }
 /* Valores internos — SÓ área do barbeiro/admin, nunca tela do cliente. */
 var VALORES = { "Corte": 30, "Corte + Barba": 45 };
+/* Valor que entra no caixa: o recebido ajustado pelo barbeiro
+   (valorRecebido no agendamento), senão o padrão do serviço. */
+function valorAtendimento(a){
+  var v = a ? a.valorRecebido : null;
+  if (typeof v === "number" && isFinite(v) && v >= 0) return v;
+  return VALORES[a && a.servico] || 0;
+}
+function parseValor(texto){
+  var t = String(texto == null ? "" : texto).replace(/R\$/gi, "").trim();
+  if (!t) return null;
+  t = t.replace(/\s/g, "");
+  if (t.indexOf(",") > -1) t = t.replace(/\./g, "").replace(",", ".");
+  var v = Number(t);
+  if (!isFinite(v) || v < 0) return NaN;
+  return Math.round(v * 100) / 100;
+}
 function resumoCaixa(ags){
   var out = {};
   BARBEIROS.forEach(function(b){ out[b] = { cortes:0, barbas:0, total:0 }; });
   (ags || []).forEach(function(a){
     if (!out[a.barbeiro]) return;
     if (a.servico === "Corte + Barba") out[a.barbeiro].barbas++; else out[a.barbeiro].cortes++;
-    out[a.barbeiro].total += VALORES[a.servico] || 0;
+    out[a.barbeiro].total += valorAtendimento(a);
   });
   return out;
 }
@@ -500,7 +549,7 @@ function linkWhatsApp(telefone, texto){
 }
 function fmtReal(v){ return "R$ " + Number(v || 0).toFixed(2).replace(".", ","); }
 if (typeof module !== "undefined" && module.exports){
-  module.exports = { BARBEIROS, MESTRE, LOGIN_NOMES, SERVICOS, VALORES, slotsForDate, nextOpenDays, freeSlots, dateKey, dayLabel, resumoCaixa, periodoRange, mediaAvaliacoes, historicoDoDia, digitosTelefone, linkWhatsApp, feriadosDoAno, nomeFeriado, nomeFeriadoCurto, feriadoLocal, feriadoProximo, diaFechado, nextDaysComFeriado };
+  module.exports = { BARBEIROS, MESTRE, LOGIN_NOMES, SERVICOS, VALORES, slotsForDate, nextOpenDays, freeSlots, dateKey, dayLabel, resumoCaixa, periodoRange, mediaAvaliacoes, historicoDoDia, digitosTelefone, linkWhatsApp, feriadosDoAno, nomeFeriado, nomeFeriadoCurto, feriadoLocal, feriadoProximo, diaFechado, nextDaysComFeriado, estadoDiaBarbeiro, diaAbertoParaBarbeiro, valorAtendimento, parseValor };
 }
 
 /* ===== Firebase (mesmo projeto do Crafteiro) ===== */
@@ -523,6 +572,33 @@ var autoAvancarDia = true; // ao abrir, pula dia sem horário livre
 var manual = { servico: SERVICOS[0], hora: null, barbeiro: BARBEIROS[0], dia: null };
 var filtroBarbeiro = "Todos";
 var pausaBarbeiro = BARBEIROS[0];
+var pausaDia = null;
+var _estadoDiasCache = {}; /* barbeiro -> {map:{data:"folga"|"abertura"}, quando} */
+function carregarEstadoDias(barbeiro, cb){
+  if (!barbeiro) return cb({});
+  if (!db){ _estadoDiasCache[barbeiro] = { map: {}, quando: Date.now() }; return cb({}); }
+  var cache = _estadoDiasCache[barbeiro];
+  if (cache && Date.now() - cache.quando < 30000) return cb(cache.map);
+  db.collection(COL_PA).where("barbeiro","==",barbeiro).get().then(function(snap){
+    var map = {};
+    snap.docs.forEach(function(d){
+      var o = d.data();
+      if (o.tipo === "folga") map[o.data] = "folga";
+      else if (o.tipo === "abertura" && map[o.data] !== "folga") map[o.data] = "abertura";
+    });
+    _estadoDiasCache[barbeiro] = { map: map, quando: Date.now() };
+    cb(map);
+  }).catch(function(){
+    var map = cache ? cache.map : {};
+    _estadoDiasCache[barbeiro] = { map: map, quando: Date.now() };
+    cb(map);
+  });
+}
+function estadoDiasCache(barbeiro){
+  var cache = _estadoDiasCache[barbeiro];
+  return cache ? cache.map : null;
+}
+function invalidarEstadoDias(barbeiro){ delete _estadoDiasCache[barbeiro]; }
 var agendaCache = { ags: [], pausas: [] };
 var eu = null;               // barbeiro logado
 var agendaDia = null;
@@ -572,16 +648,24 @@ function botoes(el, itens, atual, onclick, labelFn){
 /* Cartões de dia: feriado fechado aparece apagado com "Feriado"
    (nome no título; nome curto entra no cartão se couber) e não
    agenda. No histórico ele continua clicável pra ver o dia fechado. */
-function renderCartoesDias(el, dias, atual, onclick, clicavelFeriado){
+function renderCartoesDias(el, dias, atual, onclick, clicavelFeriado, estados){
   var hoje = dateKey(new Date());
   el.innerHTML = "";
   dias.forEach(function(d){
     var p = parseKey(d), nome = nomeFeriado(d);
-    var fechado = !!nome && diaFechado(d);
+    var estado = estados ? estados[d] : null;
+    var folga = estado === "folga";
+    var fechado = !folga && !!nome && diaFechado(d) && estado !== "abertura";
     var b = document.createElement("button");
     var rotulo = (d === hoje ? "Hoje" : DIAS_SEMANA[p.getDay()]) + "\n" +
       pad(p.getDate()) + "/" + pad(p.getMonth()+1);
-    if (fechado){
+    if (folga){
+      rotulo += "\nFolga";
+      b.className = "folgaCard";
+      b.title = "Folga — fechado neste dia";
+      b.setAttribute("aria-label", rotulo.replace(/\n/g, " ") + ", fechado");
+      if (!clicavelFeriado) b.disabled = true;
+    } else if (fechado){
       var curto = nomeFeriadoCurto(nome);
       rotulo += "\nFeriado" + (curto.length <= 8 ? " " + curto : "");
       b.className = "feriadoCard";
@@ -589,10 +673,10 @@ function renderCartoesDias(el, dias, atual, onclick, clicavelFeriado){
       b.setAttribute("aria-label", rotulo.replace(/\n/g, " ") + " — " + nome + ", fechado");
       if (!clicavelFeriado) b.disabled = true;
     }
-    if (d === atual && !fechado) b.className = (b.className ? b.className + " " : "") + "sel";
-    if (d === atual && fechado && clicavelFeriado) b.className += " sel";
+    if (d === atual && !fechado && !folga) b.className = (b.className ? b.className + " " : "") + "sel";
+    if (d === atual && (fechado || folga) && clicavelFeriado) b.className += " sel";
     b.textContent = rotulo;
-    b.onclick = function(){ if (!fechado || clicavelFeriado) onclick(d); };
+    b.onclick = function(){ if ((!fechado && !folga) || clicavelFeriado) onclick(d); };
     el.appendChild(b);
   });
 }
@@ -617,8 +701,18 @@ function renderCliente(){
   window._ultimoDiaSel = sel.dia;
   window._inicioDias = inicioDias;
   var diasVisiveis = todosDias.slice(inicioDias, inicioDias + 4);
+  var estadosCliente = estadoDiasCache(sel.barbeiro);
+  if (!estadosCliente){
+    var _b = sel.barbeiro;
+    carregarEstadoDias(_b, function(){ if (sel.barbeiro === _b) renderCliente(); });
+    estadosCliente = {};
+  } else if (sel.dia && estadosCliente[sel.dia] === "folga"){
+    var _prox = todosDias.filter(function(d){ return !diaFechado(d) && estadosCliente[d] !== "folga"; })[0];
+    if (_prox && _prox !== sel.dia){ sel.dia = _prox; sel.hora = null; }
+  }
   renderCartoesDias($("dias"), diasVisiveis, sel.dia,
-    function(d){ autoAvancarDia = false; sel.dia = d; sel.hora = null; renderCliente(); carregarHorarios(); });
+    function(d){ autoAvancarDia = false; sel.dia = d; sel.hora = null; renderCliente(); carregarHorarios(); },
+    false, estadosCliente);
   var btnMais = document.createElement("button");
   btnMais.textContent = inicioDias + 4 < todosDias.length ? "+ mais dias" : "↩ voltar";
   btnMais.style.gridColumn = "1 / -1"; btnMais.style.minHeight = "34px";
@@ -653,6 +747,11 @@ function carregarHorarios(){
       if (autoAvancarDia){
         var dias = nextOpenDays(new Date(), 7), i = dias.indexOf(sel.dia);
         if (i > -1 && i < dias.length - 1){ sel.dia = dias[i + 1]; sel.hora = null; renderCliente(); carregarHorarios(); return; }
+      }
+      if (estadoDiaBarbeiro(r.pausas) === "folga" && !autoAvancarDia){
+        el.innerHTML = '<p class="hint" style="grid-column:1/-1;text-align:center">⚔ Folga ⚔<br>' +
+          escapeHtml(sel.barbeiro) + ' não trabalha nesse dia — escolha outro dia ou barbeiro.</p>';
+        return;
       }
       var ehHoje = sel.dia === dateKey(new Date());
       var dow = parseKey(sel.dia).getDay();
@@ -868,7 +967,7 @@ function abrirAgenda(){
   $("pausaBarbeiroWrap").classList.toggle("hidden", !ehMestre());
   $("travaWrap").classList.toggle("hidden", !ehMestre());
   aplicarVisibilidadeLogin();
-  $("pausaTitulo").textContent = ehMestre() ? "Pausa / almoço deste dia" : "Minha pausa / almoço deste dia";
+  $("pausaTitulo").textContent = "Pausas, almoço e folgas";
   if (unsubAgenda){ unsubAgenda(); unsubAgenda = null; }
   agendaDia = nextOpenDays(new Date(), 7)[0];
   manual.dia = agendaDia; manual.hora = null; window._inicioDiasManual = 0;
@@ -942,12 +1041,20 @@ function renderAgenda(){
     botoes($("manualBarbeiros"), BARBEIROS, manual.barbeiro, function(b){ manual.barbeiro = b; manual.hora = null; renderAgenda(); });
     botoes($("pausaBarbeiros"), BARBEIROS, pausaBarbeiro, function(b){ pausaBarbeiro = b; renderAgenda(); });
   }
+  var alvoAgenda = ehMestre() ? (filtroBarbeiro !== "Todos" ? filtroBarbeiro : null) : eu;
+  var estadosAgenda = alvoAgenda ? estadoDiasCache(alvoAgenda) : {};
+  if (alvoAgenda && !estadosAgenda){
+    carregarEstadoDias(alvoAgenda, function(){ renderAgenda(); });
+    estadosAgenda = {};
+  }
   renderCartoesDias($("agendaDias"), nextDaysComFeriado(new Date(), 7), agendaDia,
-    function(d){ agendaDia = d; manual.hora = null; renderAgenda(); });
+    function(d){ agendaDia = d; manual.hora = null; renderAgenda(); },
+    false, estadosAgenda);
   botoes($("manualServicos"), SERVICOS, manual.servico, function(s){ manual.servico = s; renderAgenda(); });
   renderManualDias();
   carregarManualHorarios();
-  var slots = slotsForDate(agendaDia);
+  renderPausaDias();
+  var slots = slotsHorarioNormal(pausaDia || agendaDia);
   var fimOpts = slots.length ? slots.concat([toHHMM(toMin(slots[slots.length-1]) + 30)]) : [];
   $("pausaInicio").innerHTML = slots.map(function(h){ return '<option>' + h + '</option>'; }).join("");
   $("pausaFim").innerHTML = fimOpts.map(function(h){ return '<option>' + h + '</option>'; }).join("");
@@ -1010,16 +1117,7 @@ function carregarAgenda(){
       btn.onclick = function(){ cancelarAgendamento(a); };
       acoes.appendChild(btn); div.appendChild(acoes); lista.appendChild(div);
     });
-    var pausasVis = pausas.filter(function(pp){ return !ehMestre() || filtroBarbeiro === "Todos" || pp.barbeiro === filtroBarbeiro; });
-    var pl = $("pausasLista"); pl.innerHTML = "";
-    pausasVis.forEach(function(pp){
-      var div = document.createElement("div"); div.className = "card";
-      div.innerHTML = '<div><div class="hora">' + pp.inicio + " – " + pp.fim + '</div><div class="det">Pausa / almoço' +
-        (ehMestre() ? " · " + escapeHtml(pp.barbeiro) : "") + '</div></div>';
-      var btn = document.createElement("button"); btn.className = "danger"; btn.textContent = "Remover";
-      btn.onclick = function(){ db.collection(COL_PA).doc(pp.id).delete().then(renderAgenda).catch(erroFirestore); };
-      div.appendChild(btn); pl.appendChild(div);
-    });
+    renderPausasLista();
   }).catch(erroFirestore);
   /* carregarEspera(); lista de espera desativada */
 }
@@ -1033,15 +1131,26 @@ function escapeHtml(s){
 function renderManualDias(){
   var hoje = dateKey(new Date());
   var todosDias = nextDaysComFeriado(new Date(), 15);
-  if (!manual.dia || todosDias.indexOf(manual.dia) === -1 || diaFechado(manual.dia))
-    manual.dia = nextOpenDays(new Date(), 15)[0];
+  var alvoManual = ehMestre() ? manual.barbeiro : eu;
+  var estadosManual = alvoManual ? estadoDiasCache(alvoManual) : {};
+  if (alvoManual && !estadosManual){
+    carregarEstadoDias(alvoManual, function(){ renderManualDias(); carregarManualHorarios(); });
+    estadosManual = {};
+  }
+  if (!manual.dia || todosDias.indexOf(manual.dia) === -1 ||
+      (diaFechado(manual.dia) && estadosManual[manual.dia] !== "abertura") ||
+      estadosManual[manual.dia] === "folga")
+    manual.dia = todosDias.filter(function(d){
+      return (!diaFechado(d) || estadosManual[d] === "abertura") && estadosManual[d] !== "folga";
+    })[0] || nextOpenDays(new Date(), 15)[0];
   var inicio = window._inicioDiasManual || 0;
   if (window._ultimoDiaManual !== manual.dia && (todosDias.indexOf(manual.dia) < inicio || todosDias.indexOf(manual.dia) > inicio + 3))
     inicio = Math.floor(todosDias.indexOf(manual.dia) / 4) * 4;
   window._ultimoDiaManual = manual.dia;
   window._inicioDiasManual = inicio;
   renderCartoesDias($("manualDias"), todosDias.slice(inicio, inicio + 4), manual.dia,
-    function(d){ manual.dia = d; manual.hora = null; renderManualDias(); carregarManualHorarios(); });
+    function(d){ manual.dia = d; manual.hora = null; renderManualDias(); carregarManualHorarios(); },
+    false, estadosManual);
   var btnVoltar = document.createElement("button");
   btnVoltar.textContent = "↩ voltar";
   btnVoltar.style.gridColumn = "span 2"; btnVoltar.style.minHeight = "34px";
@@ -1070,7 +1179,10 @@ function carregarManualHorarios(){
     }
     if (manual.hora && livres.indexOf(manual.hora) === -1) manual.hora = null;
     botoes(el, livres, manual.hora, function(h){ manual.hora = h; carregarManualHorarios(); });
-    if (!livres.length) el.innerHTML = '<p class="hint">Nenhum horário livre nesse dia.</p>';
+    if (!livres.length)
+      el.innerHTML = estadoDiaBarbeiro(r.pausas) === "folga"
+        ? '<p class="hint">Folga nesse dia — fechado pra ' + escapeHtml(alvo) + '.</p>'
+        : '<p class="hint">Nenhum horário livre nesse dia.</p>';
   }).catch(erroFirestore);
 }
 function agendarManual(){
@@ -1086,9 +1198,118 @@ function agendarManual(){
       else erroFirestore(e);
     });
 }
+/* ===== Pausas / folga: barbeiro escolhe o dia e abre ou fecha ===== */
+function alvoPausa(){ return ehMestre() ? pausaBarbeiro : eu; }
+function renderPausaDias(){
+  var el = $("pausaDias"); if (!el) return;
+  var todosDias = nextDaysComFeriado(new Date(), 15);
+  if (!pausaDia || todosDias.indexOf(pausaDia) === -1) pausaDia = agendaDia && todosDias.indexOf(agendaDia) > -1 ? agendaDia : todosDias[0];
+  var inicio = window._inicioDiasPausa || 0;
+  if (window._ultimoDiaPausa !== pausaDia && (todosDias.indexOf(pausaDia) < inicio || todosDias.indexOf(pausaDia) > inicio + 3))
+    inicio = Math.floor(todosDias.indexOf(pausaDia) / 4) * 4;
+  window._ultimoDiaPausa = pausaDia;
+  window._inicioDiasPausa = inicio;
+  var alvo = alvoPausa();
+  var estados = alvo ? estadoDiasCache(alvo) : {};
+  if (alvo && !estados){
+    carregarEstadoDias(alvo, function(){ renderPausaDias(); });
+    estados = {};
+  }
+  renderCartoesDias(el, todosDias.slice(inicio, inicio + 4), pausaDia,
+    function(d){ pausaDia = d; renderAgenda(); }, true, estados);
+  var btnVoltar = document.createElement("button");
+  btnVoltar.textContent = "↩ voltar";
+  btnVoltar.style.gridColumn = "span 2"; btnVoltar.style.minHeight = "34px";
+  btnVoltar.disabled = inicio === 0;
+  btnVoltar.onclick = function(){ window._inicioDiasPausa = Math.max(0, inicio - 4); renderPausaDias(); };
+  el.appendChild(btnVoltar);
+  var btnMais = document.createElement("button");
+  btnMais.textContent = "+ mais dias";
+  btnMais.style.gridColumn = "span 2"; btnMais.style.minHeight = "34px";
+  btnMais.disabled = inicio + 4 >= todosDias.length;
+  btnMais.onclick = function(){ window._inicioDiasPausa = inicio + 4; renderPausaDias(); };
+  el.appendChild(btnMais);
+  var nome = nomeFeriado(pausaDia), estado = estados[pausaDia];
+  var aberto = diaAbertoParaBarbeiro(pausaDia, estado ? [{ tipo: estado }] : []);
+  var quem = ehMestre() ? pausaBarbeiro : "Você";
+  var txt = dayLabel(pausaDia, dateKey(new Date())) + ": ";
+  if (feriadoLocal(pausaDia)) txt += "feriado (" + nome + ") — fechado pra todos.";
+  else if (estado === "folga") txt += "fechado (folga de " + quem + "). Cliente não agenda" + (ehMestre() ? " com " + pausaBarbeiro : " com você") + " nesse dia.";
+  else if (aberto && nome) txt += "aberto no feriado (" + nome + ") pra " + quem + ".";
+  else if (aberto) txt += "aberto pra " + quem + ".";
+  else txt += "feriado (" + nome + ") — fechado. Dá pra abrir só pra " + quem + ".";
+  $("pausaDiaStatus").textContent = txt;
+  $("btnAbrirDia").className = aberto ? "sel" : "";
+  $("btnFecharDia").className = !aberto ? "sel" : "";
+  $("btnAbrirDia").disabled = feriadoLocal(pausaDia);
+  $("btnFecharDia").disabled = feriadoLocal(pausaDia);
+}
+function renderPausasLista(){
+  var pl = $("pausasLista"); if (!pl || !db) return;
+  var alvo = alvoPausa(), dia = pausaDia || agendaDia;
+  if (!alvo || !dia){ pl.innerHTML = ""; return; }
+  db.collection(COL_PA).where("barbeiro","==",alvo).where("data","==",dia).get().then(function(snap){
+    pl.innerHTML = "";
+    snap.docs.forEach(function(doc){
+      var pp = doc.data(); pp.id = doc.id;
+      var div = document.createElement("div"); div.className = "card";
+      var rotulo = pp.tipo === "folga" ? "Folga — dia fechado" :
+        (pp.tipo === "abertura" ? "Aberto neste feriado" : "Pausa / almoço");
+      div.innerHTML = '<div><div class="hora">' +
+        (pp.tipo ? dayLabel(dia, dateKey(new Date())) : pp.inicio + " – " + pp.fim) +
+        '</div><div class="det">' + rotulo +
+        (ehMestre() ? " · " + escapeHtml(pp.barbeiro) : "") + '</div></div>';
+      var btn = document.createElement("button"); btn.className = "danger"; btn.textContent = "Remover";
+      btn.onclick = function(){
+        db.collection(COL_PA).doc(pp.id).delete().then(function(){
+          invalidarEstadoDias(alvo); renderAgenda(); renderCliente();
+        }).catch(erroFirestore);
+      };
+      div.appendChild(btn); pl.appendChild(div);
+    });
+  }).catch(function(){});
+}
+function definirDiaBarbeiro(abrir){
+  if (!db) return msg("Sem conexão com o banco de dados.", false);
+  var alvo = alvoPausa(), dia = pausaDia;
+  if (!alvo || !dia) return;
+  if (feriadoLocal(dia)) return msg("Esse feriado é fechado pra todos.", false);
+  function aplicar(){
+    db.collection(COL_PA).where("barbeiro","==",alvo).where("data","==",dia).get().then(function(snap){
+      var ps = [];
+      snap.docs.forEach(function(doc){
+        var o = doc.data();
+        if (o.tipo === "folga" || o.tipo === "abertura") ps.push(doc.ref.delete());
+      });
+      return Promise.all(ps);
+    }).then(function(){
+      var precisa = null;
+      if (!abrir && !diaFechado(dia)) precisa = "folga";
+      if (abrir && diaFechado(dia) && nomeFeriado(dia)) precisa = "abertura";
+      if (!precisa) return null;
+      return db.collection(COL_PA).add({ barbeiro: alvo, data: dia,
+        inicio: "09:30", fim: "20:00", tipo: precisa });
+    }).then(function(){
+      invalidarEstadoDias(alvo);
+      msg(abrir
+        ? dayLabel(dia, dateKey(new Date())) + " aberto pra " + alvo + "."
+        : dayLabel(dia, dateKey(new Date())) + " fechado (folga de " + alvo + "). Cliente não agenda com ele nesse dia.", true);
+      renderAgenda(); renderCliente();
+      if (sel.barbeiro === alvo) carregarHorarios();
+    }).catch(erroFirestore);
+  }
+  if (abrir) return aplicar();
+  db.collection(COL_AG).where("barbeiro","==",alvo).where("data","==",dia).get().then(function(snap){
+    var n = snap.docs.filter(function(d){ return d.data().status !== "cancelado"; }).length;
+    if (!n) return aplicar();
+    confirmarApp("Tem " + n + " cliente(s) marcado(s) com " + alvo + " nesse dia. Fechar mesmo assim?").then(function(ok){
+      if (ok) aplicar();
+    });
+  }).catch(erroFirestore);
+}
 function almocoRapido(ini, fim){
   if (!db) return msg("Sem conexão com o banco de dados.", false);
-  db.collection(COL_PA).add({ barbeiro: ehMestre() ? pausaBarbeiro : eu, data: agendaDia, inicio: ini, fim: fim })
+  db.collection(COL_PA).add({ barbeiro: ehMestre() ? pausaBarbeiro : eu, data: pausaDia || agendaDia, inicio: ini, fim: fim })
     .then(function(){ msg("Almoço bloqueado: " + ini + " – " + fim + ".", true); renderAgenda(); })
     .catch(erroFirestore);
 }
@@ -1101,17 +1322,21 @@ function almocoAgora(){
 function tirarAlmoco(){
   if (!db) return msg("Sem conexão com o banco de dados.", false);
   var alvo = ehMestre() ? pausaBarbeiro : eu;
-  db.collection(COL_PA).where("barbeiro","==",alvo).where("data","==",agendaDia).get()
+  db.collection(COL_PA).where("barbeiro","==",alvo).where("data","==",pausaDia || agendaDia).get()
     .then(function(snap){
-      if (snap.empty) return msg("Sem almoço/pausa neste dia.", false);
-      var ps = []; snap.forEach(function(doc){ ps.push(doc.ref.delete()); });
+      var ps = [];
+      snap.forEach(function(doc){
+        var o = doc.data();
+        if (o.tipo !== "folga" && o.tipo !== "abertura") ps.push(doc.ref.delete());
+      });
+      if (!ps.length) return msg("Sem almoço/pausa neste dia.", false);
       return Promise.all(ps).then(function(){ msg("Almoço tirado.", true); renderAgenda(); });
     }).catch(erroFirestore);
 }
 function salvarPausa(){
   var ini = $("pausaInicio").value, fim = $("pausaFim").value;
   if (toMin(fim) <= toMin(ini)){ msg("O fim da pausa tem que ser depois do começo.", false); return levarAte("pausaFim", "pausas"); }
-  db.collection(COL_PA).add({ barbeiro: ehMestre() ? pausaBarbeiro : eu, data: agendaDia, inicio: ini, fim: fim })
+  db.collection(COL_PA).add({ barbeiro: ehMestre() ? pausaBarbeiro : eu, data: pausaDia || agendaDia, inicio: ini, fim: fim })
     .then(function(){ msg("Pausa bloqueada: " + ini + " – " + fim + (ehMestre() ? " (" + pausaBarbeiro + ")" : "") + ".", true); renderAgenda(); })
     .catch(erroFirestore);
 }
@@ -1394,7 +1619,16 @@ function carregarHistorico(){
     var barbeiros = ehMestre() && filtroBarbeiro !== "Todos" ? [filtroBarbeiro] : alvosVisiveis();
     var slots = slotsForDate(histDia);
     el.innerHTML = "";
-    if (!slots.length){ el.innerHTML = '<p class="hint">⚔ Fechado nesse dia ⚔</p>'; return; }
+    if (!slots.length){
+      var marcados = ags.filter(function(a){ return a.status !== "cancelado"; });
+      if (!marcados.length){ el.innerHTML = '<p class="hint">⚔ Fechado nesse dia ⚔</p>'; return; }
+      var tf = document.createElement("p"); tf.className = "hint";
+      tf.textContent = "⚔ Fechado nesse dia ⚔ — mas tem cliente marcado:";
+      el.appendChild(tf);
+      marcados.sort(function(a,b){ return a.hora < b.hora ? -1 : 1; })
+        .forEach(function(a){ el.appendChild(cardHistorico(a)); });
+      return;
+    }
     var titulo = document.createElement("p"); titulo.className = "hint";
     titulo.textContent = dayLabel(histDia, dateKey(new Date())) + " — toque num horário vazio pra marcar (vale retroativo).";
     el.appendChild(titulo);
@@ -1445,7 +1679,7 @@ function carregarCaixa(){
   var range = periodoRange(caixaTipo, dateKey(new Date()));
   el.innerHTML = '<p class="hint">Carregando caixa…</p>';
   db.collection(COL_AG).where("data", ">=", range[0]).get().then(function(snap){
-    var ags = snap.docs.map(function(d){ return d.data(); })
+    var ags = snap.docs.map(function(d){ var o = d.data(); o.id = d.id; return o; })
       .filter(function(a){ return a.data <= range[1] && a.status!=="cancelado" && alvosVisiveis().indexOf(a.barbeiro) !== -1; });
     var resumo = resumoCaixa(ags);
     el.innerHTML = "";
@@ -1464,6 +1698,48 @@ function carregarCaixa(){
         caixaTipo + " (" + dayLabel(range[0], dateKey(new Date())) + " a " + dayLabel(range[1], dateKey(new Date())) + ")</div></div>";
       el.appendChild(divT);
     }
+    /* Atendimentos do período: ajustar o valor recebido quando não
+       foi o preço padrão. Vazio + Salvar volta pro padrão. */
+    var titulo = document.createElement("p"); titulo.className = "hint";
+    titulo.textContent = ags.length
+      ? "Atendimentos — ajuste o valor recebido se não foi o padrão (vazio volta pro padrão):"
+      : "Nenhum atendimento neste período.";
+    el.appendChild(titulo);
+    ags.slice().sort(function(a,b){
+      return a.data !== b.data ? (a.data < b.data ? -1 : 1) :
+        (a.hora !== b.hora ? (a.hora < b.hora ? -1 : 1) : 0);
+    }).forEach(function(a){
+      var ajustado = typeof a.valorRecebido === "number";
+      var div = document.createElement("div"); div.className = "card";
+      div.style.flexDirection = "column"; div.style.alignItems = "stretch";
+      div.innerHTML = '<div><div class="hora">' + fmtReal(valorAtendimento(a)) +
+        (ajustado ? ' <small style="color:var(--cream2)">(ajustado · padrão ' + fmtReal(VALORES[a.servico] || 0) + ')</small>' : '') +
+        '</div><div class="det">' + escapeHtml(a.cliente) + " · " + escapeHtml(a.servico) +
+        (ehMestre() ? " · " + escapeHtml(a.barbeiro) : "") + "<br>" +
+        dayLabel(a.data, dateKey(new Date())) + " às " + a.hora + "</div></div>" +
+        '<div style="display:flex;gap:8px;margin-top:8px">' +
+        '<input id="caixaValor-' + a.id + '" type="text" inputmode="decimal" placeholder="Valor recebido (ex.: 25,00)" value="' +
+        (ajustado ? String(a.valorRecebido).replace(".", ",") : "") + '" style="flex:1">' +
+        '<button class="mini" onclick="salvarValorCaixa(\'' + a.id + '\')">Salvar</button></div>';
+      el.appendChild(div);
+    });
+  }).catch(erroFirestore);
+}
+
+function salvarValorCaixa(id){
+  var input = $("caixaValor-" + id);
+  if (!input || !db) return;
+  var v = parseValor(input.value);
+  if (typeof v === "number" && isNaN(v)){
+    msg("Valor inválido. Digite tipo 25 ou 25,50 — ou deixe vazio pra voltar ao padrão.", false);
+    input.focus(); return;
+  }
+  var dados = v === null
+    ? { valorRecebido: firebase.firestore.FieldValue.delete() }
+    : { valorRecebido: v };
+  db.collection(COL_AG).doc(id).update(dados).then(function(){
+    msg(v === null ? "Valor voltou ao padrão." : "Valor recebido ajustado: " + fmtReal(v) + ".", true);
+    carregarCaixa();
   }).catch(erroFirestore);
 }
 
