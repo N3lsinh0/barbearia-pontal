@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797299406">
+<meta name="app-versao" content="1797299555">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -101,6 +101,7 @@
   #servicos button,#barbeiros button{min-height:36px;padding:8px 6px;font-size:.9rem}
   #dias{display:grid;grid-template-columns:repeat(4,1fr)}
   #dias button,#manualDias button,#agendaDias button,#histDias button{min-height:38px;padding:4px 1px;font-size:.72rem;line-height:1.35;white-space:pre-line}
+  #dias button.feriadoCard,#manualDias button.feriadoCard,#agendaDias button.feriadoCard,#histDias button.feriadoCard{font-size:.62rem;line-height:1.18;opacity:.55;border-style:dashed}
   #horarios{grid-template-columns:repeat(5,1fr)}
   #horarios button{min-height:31px;padding:6px 1px;font-size:.86rem}
   #viewCliente label{margin:0 0 4px;font-size:.88rem}
@@ -345,8 +346,10 @@ function toMin(hhmm){ var p = hhmm.split(":"); return (+p[0])*60 + (+p[1]); }
 function toHHMM(min){ return pad(Math.floor(min/60)) + ":" + pad(min%60); }
 
 
-/* Feriados nacionais (fixos + móveis pela Páscoa). Decisão de abrir ou
-   fechar fica no Firestore barbearia_config/feriados, admin decide. */
+/* Feriados nacionais (fixos + móveis pela Páscoa, vale pra 2027 e
+   anos seguintes) + locais de São Sebastião: 20/01 e 16/03, sempre
+   fechados (não trabalham). Nos demais, decisão de abrir ou fechar
+   fica no Firestore barbearia_config/feriados, admin decide. */
 var feriadoDecisoes = {}; /* "2026-12-25": "aberto" | "fechado" */
 function domingoPascoa(ano){
   var a=ano%19,b=Math.floor(ano/100),c=ano%100,d=Math.floor(b/4),e=b%4,
@@ -360,7 +363,8 @@ function feriadosDoAno(ano){
   function add(d,nome){ out[dateKey(d)]=nome; }
   function fixo(mes,dia,nome){ add(new Date(ano,mes-1,dia),nome); }
   function movel(dias,nome){ var d=new Date(pascoa); d.setDate(d.getDate()+dias); add(d,nome); }
-  fixo(1,1,"Confraternização Universal"); fixo(4,21,"Tiradentes");
+  fixo(1,1,"Confraternização Universal"); fixo(1,20,"São Sebastião");
+  fixo(3,16,"Aniversário de São Sebastião"); fixo(4,21,"Tiradentes");
   fixo(5,1,"Dia do Trabalhador"); fixo(9,7,"Independência");
   fixo(10,12,"Nossa Senhora Aparecida"); fixo(11,2,"Finados");
   fixo(11,15,"Proclamação da República"); fixo(11,20,"Consciência Negra");
@@ -369,14 +373,23 @@ function feriadosDoAno(ano){
   return out;
 }
 function nomeFeriado(key){ return feriadosDoAno(parseKey(key).getFullYear())[key] || null; }
+function feriadoLocal(key){ var md=key.slice(5); return md==="01-20" || md==="03-16"; }
 function diaFechado(key){
-  return parseKey(key).getDay()===0 || (nomeFeriado(key) && feriadoDecisoes[key]!=="aberto");
+  return parseKey(key).getDay()===0 || feriadoLocal(key) ||
+    (nomeFeriado(key) && feriadoDecisoes[key]!=="aberto");
+}
+function nomeFeriadoCurto(nome){
+  var curtos={"Confraternização Universal":"Ano Novo","Nossa Senhora Aparecida":"Aparecida",
+    "Proclamação da República":"Proclamação","Consciência Negra":"Consciência",
+    "Aniversário de São Sebastião":"São Sebastião","Sexta-feira Santa":"Sexta Santa",
+    "Dia do Trabalhador":"Trabalhador"};
+  return curtos[nome] || nome;
 }
 function feriadoProximo(hojeKey, dias){
   var d=parseKey(hojeKey);
   for (var i=0;i<=dias;i++){
     var k=dateKey(d), nome=nomeFeriado(k);
-    if (nome && k.slice(5)!=="12-25" && k.slice(5)!=="01-01") return { data:k, nome:nome, faltam:i, decisao:feriadoDecisoes[k]||null };
+    if (nome && !feriadoLocal(k) && k.slice(5)!=="12-25" && k.slice(5)!=="01-01") return { data:k, nome:nome, faltam:i, decisao:feriadoDecisoes[k]||null };
     d.setDate(d.getDate()+1);
   }
   return null;
@@ -400,6 +413,21 @@ function nextOpenDays(from, n){
   var out = [], d = new Date(from.getFullYear(), from.getMonth(), from.getDate());
   while (out.length < n){
     if (!diaFechado(dateKey(d))) out.push(dateKey(d));
+    d.setDate(d.getDate() + 1);
+  }
+  return out;
+}
+/* Próximos dias pros cartões: pula domingo, mas MANTÉM o feriado
+   fechado na lista (cartão "Feriado", sem agendar), até juntar N dias
+   abertos. Assim a pessoa vê o motivo de não abrir. */
+function nextDaysComFeriado(from, n){
+  var out = [], abertos = 0, d = new Date(from.getFullYear(), from.getMonth(), from.getDate());
+  while (abertos < n){
+    var k = dateKey(d);
+    if (d.getDay() !== 0){
+      out.push(k);
+      if (!diaFechado(k)) abertos++;
+    }
     d.setDate(d.getDate() + 1);
   }
   return out;
@@ -472,7 +500,7 @@ function linkWhatsApp(telefone, texto){
 }
 function fmtReal(v){ return "R$ " + Number(v || 0).toFixed(2).replace(".", ","); }
 if (typeof module !== "undefined" && module.exports){
-  module.exports = { BARBEIROS, MESTRE, LOGIN_NOMES, SERVICOS, VALORES, slotsForDate, nextOpenDays, freeSlots, dateKey, dayLabel, resumoCaixa, periodoRange, mediaAvaliacoes, historicoDoDia, digitosTelefone, linkWhatsApp, feriadosDoAno, nomeFeriado, feriadoProximo, diaFechado };
+  module.exports = { BARBEIROS, MESTRE, LOGIN_NOMES, SERVICOS, VALORES, slotsForDate, nextOpenDays, freeSlots, dateKey, dayLabel, resumoCaixa, periodoRange, mediaAvaliacoes, historicoDoDia, digitosTelefone, linkWhatsApp, feriadosDoAno, nomeFeriado, nomeFeriadoCurto, feriadoLocal, feriadoProximo, diaFechado, nextDaysComFeriado };
 }
 
 /* ===== Firebase (mesmo projeto do Crafteiro) ===== */
@@ -541,19 +569,47 @@ function botoes(el, itens, atual, onclick, labelFn){
   });
 }
 
+/* Cartões de dia: feriado fechado aparece apagado com "Feriado"
+   (nome no título; nome curto entra no cartão se couber) e não
+   agenda. No histórico ele continua clicável pra ver o dia fechado. */
+function renderCartoesDias(el, dias, atual, onclick, clicavelFeriado){
+  var hoje = dateKey(new Date());
+  el.innerHTML = "";
+  dias.forEach(function(d){
+    var p = parseKey(d), nome = nomeFeriado(d);
+    var fechado = !!nome && diaFechado(d);
+    var b = document.createElement("button");
+    var rotulo = (d === hoje ? "Hoje" : DIAS_SEMANA[p.getDay()]) + "\n" +
+      pad(p.getDate()) + "/" + pad(p.getMonth()+1);
+    if (fechado){
+      var curto = nomeFeriadoCurto(nome);
+      rotulo += "\nFeriado" + (curto.length <= 8 ? " " + curto : "");
+      b.className = "feriadoCard";
+      b.title = "Feriado — " + nome + " (fechado)";
+      b.setAttribute("aria-label", rotulo.replace(/\n/g, " ") + " — " + nome + ", fechado");
+      if (!clicavelFeriado) b.disabled = true;
+    }
+    if (d === atual && !fechado) b.className = (b.className ? b.className + " " : "") + "sel";
+    if (d === atual && fechado && clicavelFeriado) b.className += " sel";
+    b.textContent = rotulo;
+    b.onclick = function(){ if (!fechado || clicavelFeriado) onclick(d); };
+    el.appendChild(b);
+  });
+}
+
 /* ===== Cliente ===== */
 function renderCliente(){
   var _fh=$("fechadoHoje"); if(_fh){ var _hj=dateKey(new Date()); if(diaFechado(_hj)){ _fh.textContent="⚔ Fechado hoje ⚔ "+(nomeFeriado(_hj)||"Domingo")+" — escolha outro dia"; _fh.classList.remove("hidden"); } else _fh.classList.add("hidden"); }
   botoes($("servicos"), SERVICOS, sel.servico, function(s){ sel.servico = s; renderCliente(); });
   botoes($("barbeiros"), BARBEIROS, sel.barbeiro, function(b){ autoAvancarDia = false; sel.barbeiro = b; sel.hora = null; renderCliente(); carregarHorarios(); });
   var hoje = dateKey(new Date());
-  var todosDias = nextOpenDays(new Date(), 15);
+  var todosDias = nextDaysComFeriado(new Date(), 15);
   // hoje depois do fechamento (ou sem horário restante): tira o dia da lista
   var _hoje = dateKey(new Date()), _dow = new Date().getDay();
   var _fecha = _dow === 1 ? 17*60 : 20*60;
-  if (todosDias[0] === _hoje && new Date().getHours()*60 + new Date().getMinutes() >= _fecha - 30){
+  if (todosDias[0] === _hoje && !diaFechado(_hoje) && new Date().getHours()*60 + new Date().getMinutes() >= _fecha - 30){
     todosDias = todosDias.slice(1);
-    if (sel.dia === _hoje){ sel.dia = todosDias[0]; sel.hora = null; }
+    if (sel.dia === _hoje){ sel.dia = nextOpenDays(new Date(), 15)[0]; sel.hora = null; }
   }
   var inicioDias = window._inicioDias || 0;
   if (window._ultimoDiaSel !== sel.dia && sel.dia && todosDias.indexOf(sel.dia) > -1 && (todosDias.indexOf(sel.dia) < inicioDias || todosDias.indexOf(sel.dia) > inicioDias + 3))
@@ -561,9 +617,8 @@ function renderCliente(){
   window._ultimoDiaSel = sel.dia;
   window._inicioDias = inicioDias;
   var diasVisiveis = todosDias.slice(inicioDias, inicioDias + 4);
-  botoes($("dias"), diasVisiveis, sel.dia,
-    function(d){ autoAvancarDia = false; sel.dia = d; sel.hora = null; renderCliente(); carregarHorarios(); },
-    function(d){ var p = parseKey(d); return (d === hoje ? "Hoje" : DIAS_SEMANA[p.getDay()]) + "\n" + pad(p.getDate()) + "/" + pad(p.getMonth()+1); });
+  renderCartoesDias($("dias"), diasVisiveis, sel.dia,
+    function(d){ autoAvancarDia = false; sel.dia = d; sel.hora = null; renderCliente(); carregarHorarios(); });
   var btnMais = document.createElement("button");
   btnMais.textContent = inicioDias + 4 < todosDias.length ? "+ mais dias" : "↩ voltar";
   btnMais.style.gridColumn = "1 / -1"; btnMais.style.minHeight = "34px";
@@ -887,9 +942,8 @@ function renderAgenda(){
     botoes($("manualBarbeiros"), BARBEIROS, manual.barbeiro, function(b){ manual.barbeiro = b; manual.hora = null; renderAgenda(); });
     botoes($("pausaBarbeiros"), BARBEIROS, pausaBarbeiro, function(b){ pausaBarbeiro = b; renderAgenda(); });
   }
-  botoes($("agendaDias"), nextOpenDays(new Date(), 7), agendaDia,
-    function(d){ agendaDia = d; manual.hora = null; renderAgenda(); },
-    function(d){ var p = parseKey(d); return (d === hoje ? "Hoje" : DIAS_SEMANA[p.getDay()]) + "\n" + pad(p.getDate()) + "/" + pad(p.getMonth()+1); });
+  renderCartoesDias($("agendaDias"), nextDaysComFeriado(new Date(), 7), agendaDia,
+    function(d){ agendaDia = d; manual.hora = null; renderAgenda(); });
   botoes($("manualServicos"), SERVICOS, manual.servico, function(s){ manual.servico = s; renderAgenda(); });
   renderManualDias();
   carregarManualHorarios();
@@ -978,16 +1032,16 @@ function escapeHtml(s){
    até 15 dias, igual à tela do cliente. */
 function renderManualDias(){
   var hoje = dateKey(new Date());
-  var todosDias = nextOpenDays(new Date(), 15);
-  if (!manual.dia || todosDias.indexOf(manual.dia) === -1) manual.dia = todosDias[0];
+  var todosDias = nextDaysComFeriado(new Date(), 15);
+  if (!manual.dia || todosDias.indexOf(manual.dia) === -1 || diaFechado(manual.dia))
+    manual.dia = nextOpenDays(new Date(), 15)[0];
   var inicio = window._inicioDiasManual || 0;
   if (window._ultimoDiaManual !== manual.dia && (todosDias.indexOf(manual.dia) < inicio || todosDias.indexOf(manual.dia) > inicio + 3))
     inicio = Math.floor(todosDias.indexOf(manual.dia) / 4) * 4;
   window._ultimoDiaManual = manual.dia;
   window._inicioDiasManual = inicio;
-  botoes($("manualDias"), todosDias.slice(inicio, inicio + 4), manual.dia,
-    function(d){ manual.dia = d; manual.hora = null; renderManualDias(); carregarManualHorarios(); },
-    function(d){ var pp = parseKey(d); return (d === hoje ? "Hoje" : DIAS_SEMANA[pp.getDay()]) + "\n" + pad(pp.getDate()) + "/" + pad(pp.getMonth()+1); });
+  renderCartoesDias($("manualDias"), todosDias.slice(inicio, inicio + 4), manual.dia,
+    function(d){ manual.dia = d; manual.hora = null; renderManualDias(); carregarManualHorarios(); });
   var btnVoltar = document.createElement("button");
   btnVoltar.textContent = "↩ voltar";
   btnVoltar.style.gridColumn = "span 2"; btnVoltar.style.minHeight = "34px";
@@ -1274,9 +1328,8 @@ function renderHistDias(){
   window._histPagina = pagina;
   var fim = todosDias.length - pagina * 4;
   var visiveis = todosDias.slice(Math.max(0, fim - 4), fim);
-  botoes($("histDias"), visiveis, histDia,
-    function(d){ histDia = d; fecharHistRetro(); carregarHistorico(); },
-    function(d){ var pp = parseKey(d); return (d === hoje ? "Hoje" : DIAS_SEMANA[pp.getDay()]) + "\n" + pad(pp.getDate()) + "/" + pad(pp.getMonth()+1); });
+  renderCartoesDias($("histDias"), visiveis, histDia,
+    function(d){ histDia = d; fecharHistRetro(); carregarHistorico(); }, true);
   var btnVoltar = document.createElement("button");
   btnVoltar.textContent = "↩ voltar";
   btnVoltar.style.gridColumn = "span 2"; btnVoltar.style.minHeight = "34px";
