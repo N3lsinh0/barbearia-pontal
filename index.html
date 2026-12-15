@@ -1102,7 +1102,7 @@ if (typeof document !== "undefined" && document.getElementById("servicos")){
 </div>
 <script>
 (function(){
-  if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(function(){}); }
+  if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js?v='+Date.now()).then(function(r){r.update();}).catch(function(){}); }
   var promptInstalar=null;
   window.addEventListener('beforeinstallprompt',function(e){
     e.preventDefault(); promptInstalar=e;
