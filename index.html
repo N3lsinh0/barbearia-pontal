@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797296865">
+<meta name="app-versao" content="1797296950">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -98,7 +98,7 @@
   #viewCliente .grid{gap:6px}
   #servicos button,#barbeiros button{min-height:36px;padding:8px 6px;font-size:.9rem}
   #dias{display:grid;grid-template-columns:repeat(4,1fr)}
-  #dias button{min-height:38px;padding:4px 1px;font-size:.72rem;line-height:1.35;white-space:pre-line}
+  #dias button,#manualDias button{min-height:38px;padding:4px 1px;font-size:.72rem;line-height:1.35;white-space:pre-line}
   #horarios{grid-template-columns:repeat(5,1fr)}
   #horarios button{min-height:31px;padding:6px 1px;font-size:.86rem}
   #viewCliente label{margin:0 0 4px;font-size:.88rem}
@@ -243,6 +243,8 @@
   <input id="manualTelefone" type="tel" placeholder="(12) 99999-9999">
   <label>Serviço</label>
   <div class="grid g2" id="manualServicos"></div>
+  <label>Dia</label>
+  <div class="grid g4" id="manualDias"></div>
   <label>Horário livre</label>
   <div class="grid g4" id="manualHorarios"></div>
   <button class="big" onclick="agendarManual()">Marcar</button>
@@ -433,7 +435,7 @@ var COL_ESPERA = "barbearia_espera", COL_AVAL = "barbearia_avaliacoes";
 /* ===== Estado ===== */
 var sel = { servico: SERVICOS[0], barbeiro: BARBEIROS[0], dia: null, hora: null };
 var autoAvancarDia = true; // ao abrir, pula dia sem horário livre
-var manual = { servico: SERVICOS[0], hora: null, barbeiro: BARBEIROS[0] };
+var manual = { servico: SERVICOS[0], hora: null, barbeiro: BARBEIROS[0], dia: null };
 var filtroBarbeiro = "Todos";
 var pausaBarbeiro = BARBEIROS[0];
 var agendaCache = { ags: [], pausas: [] };
@@ -729,6 +731,7 @@ function abrirAgenda(){
   $("pausaTitulo").textContent = ehMestre() ? "Pausa / almoço deste dia" : "Minha pausa / almoço deste dia";
   if (unsubAgenda){ unsubAgenda(); unsubAgenda = null; }
   agendaDia = nextOpenDays(new Date(), 7)[0];
+  manual.dia = agendaDia; manual.hora = null; window._inicioDiasManual = 0;
   histDia = dateKey(new Date());
   primeiraCarga = true;
   ouvirNovos();
@@ -751,6 +754,8 @@ function renderAgenda(){
     function(d){ agendaDia = d; manual.hora = null; renderAgenda(); },
     function(d){ return dayLabel(d, hoje); });
   botoes($("manualServicos"), SERVICOS, manual.servico, function(s){ manual.servico = s; renderAgenda(); });
+  renderManualDias();
+  carregarManualHorarios();
   var slots = slotsForDate(agendaDia);
   var fimOpts = slots.concat([toHHMM(toMin(slots[slots.length-1]) + 30)]);
   $("pausaInicio").innerHTML = slots.map(function(h){ return '<option>' + h + '</option>'; }).join("");
@@ -823,12 +828,6 @@ function carregarAgenda(){
       btn.onclick = function(){ db.collection(COL_PA).doc(pp.id).delete().then(renderAgenda).catch(erroFirestore); };
       div.appendChild(btn); pl.appendChild(div);
     });
-    var alvoManual = ehMestre() ? manual.barbeiro : eu;
-    var livres = freeSlots(agendaDia,
-      ags.filter(function(a){ return a.barbeiro === alvoManual; }).map(function(a){ return a.hora; }),
-      pausas.filter(function(pp){ return pp.barbeiro === alvoManual; }));
-    botoes($("manualHorarios"), livres, manual.hora, function(h){ manual.hora = h; carregarAgenda(); });
-    if (!livres.length) $("manualHorarios").innerHTML = '<p class="hint">Nenhum horário livre.</p>';
   }).catch(erroFirestore);
   /* carregarEspera(); lista de espera desativada */
 }
@@ -837,14 +836,53 @@ function escapeHtml(s){
     return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c];
   });
 }
+/* Marcar manualmente em qualquer dia: 4 dias por vez + mais dias,
+   até 15 dias, igual à tela do cliente. */
+function renderManualDias(){
+  var hoje = dateKey(new Date());
+  var todosDias = nextOpenDays(new Date(), 15);
+  if (!manual.dia || todosDias.indexOf(manual.dia) === -1) manual.dia = todosDias[0];
+  var inicio = window._inicioDiasManual || 0;
+  if (todosDias.indexOf(manual.dia) < inicio || todosDias.indexOf(manual.dia) > inicio + 3)
+    inicio = Math.floor(todosDias.indexOf(manual.dia) / 4) * 4;
+  window._inicioDiasManual = inicio;
+  botoes($("manualDias"), todosDias.slice(inicio, inicio + 4), manual.dia,
+    function(d){ manual.dia = d; manual.hora = null; renderManualDias(); carregarManualHorarios(); },
+    function(d){ var pp = parseKey(d); return (d === hoje ? "Hoje" : ["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"][pp.getDay()]) + "\n" + pad(pp.getDate()) + "/" + pad(pp.getMonth()+1); });
+  var btnMais = document.createElement("button");
+  btnMais.textContent = inicio + 4 < todosDias.length ? "+ mais dias" : "↩ voltar";
+  btnMais.style.gridColumn = "1 / -1"; btnMais.style.minHeight = "34px";
+  btnMais.onclick = function(){ window._inicioDiasManual = inicio + 4 < todosDias.length ? inicio + 4 : 0; renderManualDias(); };
+  $("manualDias").appendChild(btnMais);
+}
+function carregarManualHorarios(){
+  var el = $("manualHorarios");
+  if (!el) return;
+  if (!manual.dia) manual.dia = nextOpenDays(new Date(), 15)[0];
+  if (!db){ el.innerHTML = '<p class="hint">Sem conexão com o banco de dados.</p>'; return; }
+  var alvo = ehMestre() ? manual.barbeiro : eu;
+  if (!alvo){ el.innerHTML = '<p class="hint">Entre na sua conta primeiro.</p>'; return; }
+  buscarOcupados(alvo, manual.dia).then(function(r){
+    var livres = freeSlots(manual.dia, r.ocupados, r.pausas);
+    if (manual.dia === dateKey(new Date())){
+      var agora = new Date().getHours()*60 + new Date().getMinutes();
+      livres = livres.filter(function(h){ return toMin(h) > agora; });
+    }
+    if (manual.hora && livres.indexOf(manual.hora) === -1) manual.hora = null;
+    botoes(el, livres, manual.hora, function(h){ manual.hora = h; carregarManualHorarios(); });
+    if (!livres.length) el.innerHTML = '<p class="hint">Nenhum horário livre nesse dia.</p>';
+  }).catch(erroFirestore);
+}
 function agendarManual(){
   var nome = $("manualNome").value.trim();
   if (!nome) return msg("Digite o nome do cliente.", false);
+  if (!manual.dia) return msg("Escolha o dia.", false);
   if (!manual.hora) return msg("Escolha o horário.", false);
-  criarAgendamento({ barbeiro: ehMestre() ? manual.barbeiro : eu, servico: manual.servico, data: agendaDia, hora: manual.hora, cliente: nome, telefone: $("manualTelefone").value.trim(), origem: "manual" })
-    .then(function(){ msg("Marcado: " + nome + " às " + manual.hora + (ehMestre() ? " com " + manual.barbeiro : "") + ".", true); $("manualNome").value = ""; $("manualTelefone").value = ""; manual.hora = null; carregarAgenda(); })
+  var diaMarcado = manual.dia, horaMarcada = manual.hora;
+  criarAgendamento({ barbeiro: ehMestre() ? manual.barbeiro : eu, servico: manual.servico, data: diaMarcado, hora: horaMarcada, cliente: nome, telefone: $("manualTelefone").value.trim(), origem: "manual" })
+    .then(function(){ msg("Marcado: " + nome + " " + dayLabel(diaMarcado, dateKey(new Date())) + " às " + horaMarcada + (ehMestre() ? " com " + manual.barbeiro : "") + ".", true); $("manualNome").value = ""; $("manualTelefone").value = ""; manual.hora = null; carregarManualHorarios(); carregarAgenda(); })
     .catch(function(e){
-      if (e && e.code === "slot-ocupado"){ msg("Esse horário acabou de ser ocupado.", false); carregarAgenda(); }
+      if (e && e.code === "slot-ocupado"){ msg("Esse horário acabou de ser ocupado.", false); carregarManualHorarios(); }
       else erroFirestore(e);
     });
 }
