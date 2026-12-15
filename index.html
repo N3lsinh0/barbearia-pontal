@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797298566">
+<meta name="app-versao" content="1797298780">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -179,6 +179,7 @@
 
 <!-- CLIENTE -->
 <main id="viewCliente">
+  <div id="fechadoHoje" class="hidden" style="text-align:center;font-family:Cinzel,Georgia,serif;letter-spacing:.14em;text-transform:uppercase;color:var(--cream);border:3px double rgba(240,222,184,.8);border-radius:10px;padding:10px;margin:8px 0">⚔ Fechado hoje ⚔</div>
   <h2>1 · Serviço</h2>
   <div class="grid g2" id="servicos"></div>
   <h2>2 · Barbeiro</h2>
@@ -284,6 +285,15 @@
   </div>
   <label>Dia</label>
   <input type="date" id="histData" onchange="histDataMudou()">
+  <div id="histMarcar" class="hidden" style="margin-top:12px">
+  <h2 id="histMarcarTitulo">Marcar</h2>
+  <label>Nome do cliente</label>
+  <input id="histNome" type="text" placeholder="Nome do cliente">
+  <label>Serviço</label>
+  <div class="grid g2" id="histServicos"></div>
+  <button class="big" onclick="salvarHistRetro()">Marcar neste horário</button>
+  <button class="big ghost" style="color:var(--cream)" onclick="fecharHistRetro()">Cancelar</button>
+  </div>
   <div id="histLista" style="margin-top:14px"></div>
   <label>Buscar cliente pelo nome</label>
   <input id="histBusca" type="text" placeholder="Nome do cliente">
@@ -520,6 +530,7 @@ function botoes(el, itens, atual, onclick, labelFn){
 
 /* ===== Cliente ===== */
 function renderCliente(){
+  var _fh=$("fechadoHoje"); if(_fh){ var _hj=dateKey(new Date()); if(diaFechado(_hj)){ _fh.textContent="⚔ Fechado hoje ⚔ "+(nomeFeriado(_hj)||"Domingo")+" — escolha outro dia"; _fh.classList.remove("hidden"); } else _fh.classList.add("hidden"); }
   botoes($("servicos"), SERVICOS, sel.servico, function(s){ sel.servico = s; renderCliente(); });
   botoes($("barbeiros"), BARBEIROS, sel.barbeiro, function(b){ autoAvancarDia = false; sel.barbeiro = b; sel.hora = null; renderCliente(); carregarHorarios(); });
   var hoje = dateKey(new Date());
@@ -553,7 +564,7 @@ function buscarOcupados(barbeiro, dia){
     db.collection(COL_PA).where("barbeiro","==",barbeiro).where("data","==",dia).get()
   ]).then(function(res){
     return {
-      ocupados: res[0].docs.map(function(d){ return d.data().hora; }),
+      ocupados: res[0].docs.map(function(d){ return d.data(); }).filter(function(a){ return a.status!=="cancelado"; }).map(function(a){ return a.hora; }),
       pausas: res[1].docs.map(function(d){ return d.data(); })
     };
   });
@@ -888,6 +899,7 @@ function carregarAgenda(){
         if (i % 2 === 0) ags.push(o); else pausas.push(o);
       });
     });
+    ags = ags.filter(function(a){ return a.status!=="cancelado"; });
     agendaCache = { ags: ags, pausas: pausas };
     var _hojeK = dateKey(new Date()), _agoraM = new Date().getHours()*60 + new Date().getMinutes();
     var _prox = ags.filter(function(a){ return a.data === _hojeK && toMin(a.hora) > _agoraM && (ehMestre() ? (filtroBarbeiro === "Todos" || a.barbeiro === filtroBarbeiro) : a.barbeiro === eu); })
@@ -1045,7 +1057,7 @@ function ouvirNovos(){
       snap.docChanges().forEach(function(ch){
         if (ch.type !== "added") return;
         var a = ch.doc.data();
-        if (a.origem === "manual") return;
+        if (a.origem === "manual" || a.origem === "historico" || a.status === "cancelado") return;
         var texto = "Novo agendamento: " + a.cliente + " · " + a.servico +
           (ehMestre() ? " com " + a.barbeiro : "") + " · " +
           dayLabel(a.data, dateKey(new Date())) + " às " + a.hora;
@@ -1145,7 +1157,8 @@ function carregarEspera(){
 function cancelarAgendamento(a){
   confirmarApp("Cancelar " + a.cliente + " às " + a.hora + (ehMestre() ? " com " + a.barbeiro : "") + "?").then(function(ok){
   if (!ok) return;
-  db.collection(COL_AG).doc(a.id).delete().then(function(){
+  db.collection(COL_AG).doc(a.id).update({status:"cancelado"}).then(function(){
+    msg("Cancelado: "+a.cliente+" às "+a.hora+" — fica registrado no histórico.",true);
     carregarAgenda();
     /* aviso de lista de espera removido em 14/12/2026 */
   }).catch(erroFirestore);
@@ -1167,6 +1180,38 @@ function cardHistorico(a){
     (a.telefone ? "<br>" + escapeHtml(a.telefone) : "") + "</div></div>";
   return div;
 }
+function cardCancelado(a){
+  var div = document.createElement("div"); div.className = "card"; div.style.opacity = ".65";
+  div.innerHTML = '<div style="flex:1"><div class="hora" style="text-decoration:line-through">' + a.hora + " · " + dayLabel(a.data, dateKey(new Date())) +
+    '</div><div class="det">✂ Cancelado — era ' + escapeHtml(a.cliente) + " · " + escapeHtml(a.servico) +
+    (ehMestre() ? " · " + escapeHtml(a.barbeiro) : "") + "</div></div>";
+  return div;
+}
+var histRetro = null, histServico = "Corte";
+function abrirHistRetro(barbeiro, hora){
+  histRetro = { barbeiro: barbeiro, hora: hora, data: histDia };
+  $("histMarcarTitulo").textContent = "Marcar " + dayLabel(histDia, dateKey(new Date())) + " às " + hora + (ehMestre() ? " · " + barbeiro : "");
+  botoes($("histServicos"), SERVICOS, histServico, function(sv){ histServico = sv; abrirHistRetro(barbeiro, hora); });
+  $("histMarcar").classList.remove("hidden");
+  $("histNome").focus();
+}
+function fecharHistRetro(){ histRetro = null; $("histMarcar").classList.add("hidden"); }
+function salvarHistRetro(){
+  if (!histRetro) return;
+  var nome = $("histNome").value.trim();
+  if (!nome) return msg("Digite o nome do cliente.", false);
+  var r = histRetro;
+  db.collection(COL_AG).where("barbeiro","==",r.barbeiro).where("data","==",r.data).get().then(function(snap){
+    if (snap.docs.some(function(d){ var x=d.data(); return x.hora === r.hora && x.status!=="cancelado"; }))
+      return msg("Esse horário já está marcado.", false);
+    return db.collection(COL_AG).add({ barbeiro:r.barbeiro, servico:histServico, data:r.data, hora:r.hora,
+      cliente:nome, telefone:"", origem:"historico",
+      criadoEm: firebase.firestore.FieldValue.serverTimestamp() }).then(function(){
+      msg("Marcado: " + nome + " " + dayLabel(r.data, dateKey(new Date())) + " às " + r.hora + ".", true);
+      $("histNome").value = ""; fecharHistRetro(); carregarHistorico();
+    });
+  }).catch(erroFirestore);
+}
 function carregarHistorico(){
   var el = $("histLista"); if (!el || !db || !eu) return;
   if (!histDia) histDia = dateKey(new Date());
@@ -1175,9 +1220,27 @@ function carregarHistorico(){
   db.collection(COL_AG).where("data", "==", histDia).get().then(function(snap){
     var ags = snap.docs.map(function(d){ var o = d.data(); o.id = d.id; return o; })
       .filter(function(a){ return alvosVisiveis().indexOf(a.barbeiro) !== -1; });
-    var lista = historicoDoDia(ags, histDia, ehMestre() ? filtroBarbeiro : "Todos");
-    el.innerHTML = lista.length ? "" : '<p class="hint">Nenhum atendimento em ' + dayLabel(histDia, dateKey(new Date())) + '.</p>';
-    lista.forEach(function(a){ el.appendChild(cardHistorico(a)); });
+    var barbeiros = ehMestre() && filtroBarbeiro !== "Todos" ? [filtroBarbeiro] : alvosVisiveis();
+    var slots = slotsForDate(histDia);
+    el.innerHTML = "";
+    if (!slots.length){ el.innerHTML = '<p class="hint">⚔ Fechado nesse dia ⚔</p>'; return; }
+    var titulo = document.createElement("p"); titulo.className = "hint";
+    titulo.textContent = dayLabel(histDia, dateKey(new Date())) + " — toque num horário vazio pra marcar (vale retroativo).";
+    el.appendChild(titulo);
+    slots.forEach(function(hora){
+      barbeiros.forEach(function(b){
+        var a = ags.filter(function(x){ return x.barbeiro === b && x.hora === hora && x.status!=="cancelado"; })[0];
+        ags.filter(function(x){ return x.barbeiro === b && x.hora === hora && x.status==="cancelado"; })
+          .forEach(function(c){ el.appendChild(cardCancelado(c)); });
+        if (a){ el.appendChild(cardHistorico(a)); return; }
+        var btn = document.createElement("button");
+        btn.className = "card"; btn.style.width = "100%"; btn.style.opacity = ".75"; btn.style.textAlign = "left";
+        btn.innerHTML = '<div style="flex:1"><div class="hora">' + hora + (ehMestre() ? " · " + escapeHtml(b) : "") +
+          '</div><div class="det">vazio — tocar pra marcar</div></div>';
+        btn.onclick = function(){ abrirHistRetro(b, hora); };
+        el.appendChild(btn);
+      });
+    });
   }).catch(erroFirestore);
 }
 function buscarCliente(){
@@ -1201,7 +1264,7 @@ function buscarCliente(){
     }).sort(function(a,b){ return a.data !== b.data ? (a.data > b.data ? -1 : 1) : (a.hora > b.hora ? -1 : 1); });
     if (!ags.length){ el.innerHTML = '<p class="hint">Nenhum cliente encontrado com esse nome (a busca usa o começo do nome como foi digitado no agendamento).</p>'; return; }
     el.innerHTML = '<p class="hint">' + ags.length + ' atendimento(s) encontrado(s).</p>';
-    ags.forEach(function(a){ el.appendChild(cardHistorico(a)); });
+    ags.forEach(function(a){ el.appendChild(a.status==="cancelado" ? cardCancelado(a) : cardHistorico(a)); });
   }).catch(erroFirestore);
 }
 /* ===== Caixa (só barbeiro/admin, sem comissão) ===== */
@@ -1212,7 +1275,7 @@ function carregarCaixa(){
   el.innerHTML = '<p class="hint">Carregando caixa…</p>';
   db.collection(COL_AG).where("data", ">=", range[0]).get().then(function(snap){
     var ags = snap.docs.map(function(d){ return d.data(); })
-      .filter(function(a){ return a.data <= range[1] && alvosVisiveis().indexOf(a.barbeiro) !== -1; });
+      .filter(function(a){ return a.data <= range[1] && a.status!=="cancelado" && alvosVisiveis().indexOf(a.barbeiro) !== -1; });
     var resumo = resumoCaixa(ags);
     el.innerHTML = "";
     var totalGeral = 0;
