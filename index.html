@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797330773">
+<meta name="app-versao" content="1797330839">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -1915,17 +1915,35 @@ if (typeof document !== "undefined" && document.getElementById("servicos")){
 (function(){
   if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js?v='+Date.now()).then(function(r){r.update();}).catch(function(){}); }
   var promptInstalar=null;
+  var jaInstalado = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+    || navigator.standalone === true
+    || (document.referrer || '').indexOf('android-app://') === 0;
+  function mostrarInstalar(){
+    if (jaInstalado) return;
+    document.getElementById('instalarApp').style.display='block';
+  }
   window.addEventListener('beforeinstallprompt',function(e){
-    e.preventDefault(); promptInstalar=e;
-    if(!localStorage.getItem('pontal_instalar_nao')) document.getElementById('instalarApp').style.display='block';
+    e.preventDefault(); promptInstalar=e; mostrarInstalar();
   });
-  document.getElementById('btnInstalar').onclick=function(){
+  window.addEventListener('appinstalled',function(){
+    jaInstalado=true;
     document.getElementById('instalarApp').style.display='none';
-    if(promptInstalar){ promptInstalar.prompt(); }
+  });
+  /* aparece na entrada/home pra quem ainda nao instalou;
+     quem entrou pelo app instalado (standalone) nao ve */
+  setTimeout(mostrarInstalar, 800);
+  document.getElementById('btnInstalar').onclick=function(){
+    if(promptInstalar){
+      document.getElementById('instalarApp').style.display='none';
+      promptInstalar.prompt();
+    } else {
+      document.querySelector('#instalarApp div').textContent =
+        'No menu do navegador (⋮ ou compartilhar), toque em "Adicionar à tela inicial" / "Instalar app".';
+    }
   };
   document.getElementById('btnInstalarNao').onclick=function(){
+    /* esconde so nesta visita; na proxima abertura aparece de novo */
     document.getElementById('instalarApp').style.display='none';
-    localStorage.setItem('pontal_instalar_nao','1');
   };
 })();
 </script>
