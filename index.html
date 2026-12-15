@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797327826">
+<meta name="app-versao" content="1797328349">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -900,7 +900,7 @@ function toqueSecreto(){
   toquesLogoTimer = setTimeout(function(){ toquesLogo = 0; }, 2500);
   if (toquesLogo >= 10){
     toquesLogo = 0;
-    if (eu) abrirAgenda(); else { renderLogin(); showView("barbeiro"); }
+    $("viewEntrada").classList.add("hidden"); if (eu) abrirAgenda(); else { renderLogin(); showView("barbeiro"); }
   }
 }
 function renderLogin(){
