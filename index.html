@@ -105,7 +105,7 @@
 </head>
 <body>
 <header style="position:relative">
-  <button id="tabBarbeiro" title="Login do barbeiro" aria-label="Login do barbeiro" onclick="showView(document.getElementById('viewCliente').classList.contains('hidden')?'cliente':'barbeiro')" style="display:none;position:absolute;top:2px;right:2px;width:38px;height:38px;min-height:38px;padding:0;border-radius:50%;font-size:19px;line-height:1">👤</button>
+  <button id="tabBarbeiro" title="Login do barbeiro" aria-label="Login do barbeiro" onclick="clicarBoneco()" style="display:none;position:absolute;top:2px;right:2px;width:38px;height:38px;min-height:38px;padding:0;border-radius:50%;font-size:19px;line-height:1">👤</button>
   <button title="Testar notificação" aria-label="Testar notificação" onclick="testarNotificacao()" style="position:absolute;top:2px;left:2px;width:38px;height:38px;min-height:38px;padding:0;border-radius:50%;font-size:17px;line-height:1">🔔</button>
   <img id="logoPontal" src="logo.png" alt="Barbearia Pontal" onclick="toqueSecreto()">
   <h1>BARBEARIA PONTAL</h1>
@@ -202,10 +202,14 @@
   <div id="caixaComissoes"></div>
   <button class="big ghost" style="color:var(--cream)" onclick="salvarComissoes()">Salvar comissões</button>
 <!-- Avaliações (barbeiro) removida da interface em 14/12/2026 (recolocar depois) -->
-  <div id="visibilidadeWrap" class="hidden">
-    <h2>Login do barbeiro</h2>
-    <button class="big ghost" id="btnVisibilidade" style="color:var(--cream)" onclick="alternarVisibilidadeLogin()">Mostrar login do barbeiro: desligado</button>
-    <p class="hint">Ligado: o botão 👤 aparece pra todo mundo. Desligado: ninguém vê o login — só entra quem tocar 10 vezes na logo. Quem já entrou continua dentro.</p>
+  <div id="meuBotaoWrap">
+    <h2>Meu botão 👤</h2>
+    <button class="big ghost" id="btnMeuBotao" style="color:var(--cream)" onclick="alternarMeuBotao()">Ativar meu botão: desligado</button>
+    <p class="hint">Ativando, o boneco 👤 aparece no topo direito neste aparelho pra você clicar e ir direto pra sua parte. Desativando, ele some. Vale só neste aparelho.</p>
+    <div id="travaWrap" class="hidden">
+      <button class="big ghost" id="btnTrava" style="color:var(--cream)" onclick="alternarTravaGeral()">Travar botão dos barbeiros: desligado</button>
+      <p class="hint">Admin: travando, o boneco 👤 some pra todo mundo, mesmo quem ativou.</p>
+    </div>
   </div>
 
   <h2>Trocar minha senha</h2>
@@ -491,38 +495,62 @@ function agendarCliente(){
    existir ou a leitura for negada, usa a senha inicial local "1234"
    (ou a senha trocada salva neste aparelho). Ver README. */
 var loginSel = BARBEIROS[0];
-/* Visibilidade do botão de login (👤): escondido por padrão. O mestre
-   liga/desliga na agenda; o ajuste fica em barbearia_config/visibilidade
-   e vale em todos os aparelhos. Acesso secreto: 5 toques na logo. */
-var loginVisivel = false;
+/* Boneco 👤: o próprio barbeiro ativa pra aparecer pra ele, neste
+   aparelho (localStorage "barbearia_boneco" = nome dele). Sem ativar,
+   cliente não vê nada. Admin pode travar geral (Firestore
+   barbearia_config/trava). Acesso secreto: 10 toques na logo. */
 var toquesLogo = 0, toquesLogoTimer = null;
+var travaGeral = false;
+function bonecoDe(){
+  try { return localStorage.getItem("barbearia_boneco"); } catch(e){ return null; }
+}
 function aplicarVisibilidadeLogin(){
-  $("tabBarbeiro").style.display = loginVisivel ? "" : "none";
-  var b = $("btnVisibilidade");
-  if (b) b.textContent = "Mostrar login do barbeiro: " + (loginVisivel ? "ligado" : "desligado");
+  $("tabBarbeiro").style.display = (!travaGeral && bonecoDe()) ? "" : "none";
+  var b = $("btnMeuBotao");
+  if (b) b.textContent = "Ativar meu botão: " + ((eu && bonecoDe() === eu) ? "ligado" : "desligado");
+  var t = $("btnTrava");
+  if (t) t.textContent = "Travar botão dos barbeiros: " + (travaGeral ? "ligado" : "desligado");
 }
 function carregarVisibilidadeLogin(){
   aplicarVisibilidadeLogin();
   if (!db) return;
-  db.collection(COL_CFG).doc("visibilidade").get()
+  db.collection(COL_CFG).doc("trava").get()
     .then(function(doc){
-      loginVisivel = !!(doc.exists && doc.data().mostrarLogin === true);
+      travaGeral = !!(doc.exists && doc.data().travado === true);
       aplicarVisibilidadeLogin();
     })
-    .catch(function(){ /* sem leitura: mantém escondido */ });
+    .catch(function(){ /* sem leitura: mantém como está */ });
 }
-function alternarVisibilidadeLogin(){
-  if (!ehMestre()) return;
-  loginVisivel = !loginVisivel;
+function alternarMeuBotao(){
+  if (!eu) return;
+  try {
+    if (bonecoDe() === eu) localStorage.removeItem("barbearia_boneco");
+    else localStorage.setItem("barbearia_boneco", eu);
+  } catch(e){}
   aplicarVisibilidadeLogin();
-  if (!db) return msg("Sem conexão: ajuste vale só neste aparelho.", false);
-  db.collection(COL_CFG).doc("visibilidade").set({ mostrarLogin: loginVisivel }, { merge: true })
-    .then(function(){ msg(loginVisivel ? "Login do barbeiro visível pra todo mundo." : "Login do barbeiro escondido. Só entra com 10 toques na logo.", true); })
+  msg(bonecoDe() === eu ? "Seu botão 👤 apareceu no topo direito deste aparelho." : "Seu botão 👤 sumiu deste aparelho.", true);
+}
+function alternarTravaGeral(){
+  if (!ehMestre()) return;
+  travaGeral = !travaGeral;
+  aplicarVisibilidadeLogin();
+  if (!db) return msg("Sem conexão: trava vale só neste aparelho.", false);
+  db.collection(COL_CFG).doc("trava").set({ travado: travaGeral }, { merge: true })
+    .then(function(){ msg(travaGeral ? "Botão dos barbeiros travado pra todo mundo." : "Botão dos barbeiros liberado.", true); })
     .catch(function(e){
       if (e && e.code === "permission-denied")
-        msg("Ajuste vale só neste aparelho (o banco não liberou barbearia_config/visibilidade).", false);
+        msg("Trava vale só neste aparelho (o banco não liberou barbearia_config/trava).", false);
       else erroFirestore(e);
     });
+}
+function clicarBoneco(){
+  if (!document.getElementById("viewCliente").classList.contains("hidden")){
+    if (eu) { abrirAgenda(); return; }
+    if (bonecoDe()) loginSel = bonecoDe();
+    renderLogin(); showView("barbeiro");
+  } else {
+    showView("cliente");
+  }
 }
 function toqueSecreto(){
   toquesLogo++;
@@ -583,7 +611,7 @@ function abrirAgenda(){
   $("adminFiltroWrap").classList.toggle("hidden", !ehMestre());
   $("manualBarbeiroWrap").classList.toggle("hidden", !ehMestre());
   $("pausaBarbeiroWrap").classList.toggle("hidden", !ehMestre());
-  $("visibilidadeWrap").classList.toggle("hidden", !ehMestre());
+  $("travaWrap").classList.toggle("hidden", !ehMestre());
   aplicarVisibilidadeLogin();
   $("pausaTitulo").textContent = ehMestre() ? "Pausa / almoço deste dia" : "Minha pausa / almoço deste dia";
   if (unsubAgenda){ unsubAgenda(); unsubAgenda = null; }
