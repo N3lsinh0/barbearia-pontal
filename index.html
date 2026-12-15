@@ -100,6 +100,17 @@
   #horarios button{min-height:33px;padding:6px 1px;font-size:.86rem}
   #viewCliente label{margin:0 0 4px;font-size:.88rem}
   #viewCliente input{min-height:36px;padding:9px 10px}
+  /* área do barbeiro compacta: cartões menores */
+  #viewAgenda h2{font-size:.82rem;margin:14px 0 6px}
+  #viewAgenda .card{padding:8px 10px;margin-bottom:6px;gap:8px}
+  #viewAgenda .card .hora{font-size:.92rem}
+  #viewAgenda .card .det{font-size:.82rem;line-height:1.35}
+  #viewAgenda button.big{min-height:42px;padding:10px;margin-top:12px;font-size:.86rem}
+  #viewAgenda .mini{min-height:36px;padding:6px 10px}
+  #viewAgenda input,#viewAgenda select{min-height:40px;padding:8px 10px}
+  #viewAgenda .grid{gap:6px}
+  #viewAgenda .grid button{min-height:40px;padding:8px 4px}
+  #viewAgenda label{margin:8px 0 4px;font-size:.88rem}
   #btnAgendar{position:fixed;left:50%;transform:translateX(-50%);width:calc(100% - 24px);bottom:4px;max-width:496px;margin:0;min-height:46px;z-index:60;box-shadow:0 6px 20px rgba(0,0,0,.7)}
 </style>
 </head>
@@ -194,7 +205,6 @@
   <input id="histBusca" type="text" placeholder="Nome do cliente">
   <button class="big ghost" style="color:var(--cream)" onclick="buscarCliente()">Buscar histórico</button>
   <div id="buscaLista" style="margin-top:14px"></div>
-  <input type="file" id="fotoInput" accept="image/*" capture="environment" class="hidden">
 
   <h2>Caixa</h2>
   <div class="grid g3" id="caixaPeriodo"></div>
@@ -338,7 +348,7 @@ var FIREBASE_CONFIG = {
 var db = null;
 try { firebase.initializeApp(FIREBASE_CONFIG); db = firebase.firestore(); } catch(e){ db = null; }
 var COL_AG = "barbearia_agendamentos", COL_PA = "barbearia_pausas", COL_CFG = "barbearia_config";
-var COL_ESPERA = "barbearia_espera", COL_AVAL = "barbearia_avaliacoes", COL_FOTOS = "barbearia_fotos";
+var COL_ESPERA = "barbearia_espera", COL_AVAL = "barbearia_avaliacoes";
 
 /* ===== Estado ===== */
 var sel = { servico: SERVICOS[0], barbeiro: BARBEIROS[0], dia: null, hora: null };
@@ -352,7 +362,6 @@ var agendaDia = null;
 var unsubAgenda = null, primeiraCarga = true;
 var histDia = null, caixaTipo = "Dia";
 var avalSel = { barbeiro: null, nota: 0 };
-var fotoAlvo = null;
 
 function $(id){ return document.getElementById(id); }
 function msg(texto, ok){
@@ -837,27 +846,19 @@ function cancelarAgendamento(a){
   });
 }
 
-/* ===== Histórico de clientes + foto do corte ===== */
+/* ===== Histórico de clientes (sem foto) ===== */
 function mudarHistDia(delta){
   var d = parseKey(histDia || dateKey(new Date())); d.setDate(d.getDate() + delta);
   histDia = dateKey(d); carregarHistorico();
 }
 function histHoje(){ histDia = dateKey(new Date()); carregarHistorico(); }
 function histDataMudou(){ if ($("histData").value){ histDia = $("histData").value; carregarHistorico(); } }
-function cardHistorico(a, fotos){
+function cardHistorico(a){
   var div = document.createElement("div"); div.className = "card";
-  var foto = (fotos || []).filter(function(f){
-    return f.cliente === a.cliente && f.data === a.data && f.barbeiro === a.barbeiro;
-  })[0];
-  div.innerHTML = (foto ? '<img class="thumb" src="' + foto.foto + '" alt="Foto do corte">' : "") +
-    '<div style="flex:1"><div class="hora">' + a.hora + " · " + dayLabel(a.data, dateKey(new Date())) + '</div><div class="det">' +
+  div.innerHTML = '<div style="flex:1"><div class="hora">' + a.hora + " · " + dayLabel(a.data, dateKey(new Date())) + '</div><div class="det">' +
     escapeHtml(a.cliente) + " · " + escapeHtml(a.servico) +
     (ehMestre() ? " · " + escapeHtml(a.barbeiro) : "") +
     (a.telefone ? "<br>" + escapeHtml(a.telefone) : "") + "</div></div>";
-  var btn = document.createElement("button"); btn.className = "mini ghost"; btn.style.color = "var(--cream)";
-  btn.textContent = foto ? "Trocar foto" : "📷 Foto";
-  btn.onclick = function(){ fotoAlvo = a; $("fotoInput").click(); };
-  div.appendChild(btn);
   return div;
 }
 function carregarHistorico(){
@@ -865,16 +866,12 @@ function carregarHistorico(){
   if (!histDia) histDia = dateKey(new Date());
   $("histData").value = histDia;
   el.innerHTML = '<p class="hint">Carregando histórico…</p>';
-  Promise.all([
-    db.collection(COL_AG).where("data", "==", histDia).get(),
-    db.collection(COL_FOTOS).where("data", "==", histDia).get().catch(function(){ return { docs: [] }; })
-  ]).then(function(res){
-    var ags = res[0].docs.map(function(d){ var o = d.data(); o.id = d.id; return o; })
+  db.collection(COL_AG).where("data", "==", histDia).get().then(function(snap){
+    var ags = snap.docs.map(function(d){ var o = d.data(); o.id = d.id; return o; })
       .filter(function(a){ return alvosVisiveis().indexOf(a.barbeiro) !== -1; });
-    var fotos = res[1].docs.map(function(d){ return d.data(); });
     var lista = historicoDoDia(ags, histDia, ehMestre() ? filtroBarbeiro : "Todos");
     el.innerHTML = lista.length ? "" : '<p class="hint">Nenhum atendimento em ' + dayLabel(histDia, dateKey(new Date())) + '.</p>';
-    lista.forEach(function(a){ el.appendChild(cardHistorico(a, fotos)); });
+    lista.forEach(function(a){ el.appendChild(cardHistorico(a)); });
   }).catch(erroFirestore);
 }
 function buscarCliente(){
@@ -897,57 +894,10 @@ function buscarCliente(){
         a.cliente.toLowerCase().indexOf(termo.toLowerCase()) !== -1;
     }).sort(function(a,b){ return a.data !== b.data ? (a.data > b.data ? -1 : 1) : (a.hora > b.hora ? -1 : 1); });
     if (!ags.length){ el.innerHTML = '<p class="hint">Nenhum cliente encontrado com esse nome (a busca usa o começo do nome como foi digitado no agendamento).</p>'; return; }
-    return db.collection(COL_FOTOS).where("cliente", ">=", variantes[0]).where("cliente", "<=", variantes[0] + "\uf8ff").get()
-      .catch(function(){ return { docs: [] }; })
-      .then(function(snapF){
-        var fotos = snapF.docs.map(function(d){ return d.data(); });
-        el.innerHTML = '<p class="hint">' + ags.length + ' atendimento(s) encontrado(s).</p>';
-        ags.forEach(function(a){ el.appendChild(cardHistorico(a, fotos)); });
-      });
+    el.innerHTML = '<p class="hint">' + ags.length + ' atendimento(s) encontrado(s).</p>';
+    ags.forEach(function(a){ el.appendChild(cardHistorico(a)); });
   }).catch(erroFirestore);
 }
-function comprimirFoto(file){
-  return new Promise(function(resolve, reject){
-    var img = new Image();
-    var url = URL.createObjectURL(file);
-    img.onload = function(){
-      URL.revokeObjectURL(url);
-      var tamanhos = [800, 640, 480], qualidades = [0.72, 0.6, 0.5];
-      for (var i = 0; i < tamanhos.length; i++){
-        var escala = Math.min(1, tamanhos[i] / Math.max(img.width, img.height));
-        var canvas = document.createElement("canvas");
-        canvas.width = Math.round(img.width * escala);
-        canvas.height = Math.round(img.height * escala);
-        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-        var dataUrl = canvas.toDataURL("image/jpeg", qualidades[i]);
-        if (dataUrl.length < 900000) return resolve(dataUrl); // limite 1MB/doc Firestore
-      }
-      reject(new Error("foto-grande"));
-    };
-    img.onerror = reject;
-    img.src = url;
-  });
-}
-if (typeof document !== "undefined") document.addEventListener("change", function(ev){
-  if (!ev.target || ev.target.id !== "fotoInput") return;
-  var file = ev.target.files && ev.target.files[0];
-  ev.target.value = "";
-  if (!file || !fotoAlvo) return;
-  var alvo = fotoAlvo;
-  comprimirFoto(file).then(function(dataUrl){
-    return db.collection(COL_FOTOS).add({
-      cliente: alvo.cliente, barbeiro: alvo.barbeiro, data: alvo.data, foto: dataUrl,
-      criadoEm: firebase.firestore.FieldValue.serverTimestamp()
-    });
-  }).then(function(){
-    msg("Foto do corte salva no histórico de " + alvo.cliente + ".", true);
-    carregarHistorico();
-  }).catch(function(e){
-    if (e && e.message === "foto-grande") msg("Foto muito grande, tente outra.", false);
-    else erroFirestore(e);
-  });
-});
-
 /* ===== Caixa (só barbeiro/admin, sem comissão) ===== */
 function carregarCaixa(){
   var el = $("caixaLista"); if (!el || !db || !eu) return;
