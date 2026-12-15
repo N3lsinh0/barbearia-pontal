@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797298967">
+<meta name="app-versao" content="1797299063">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -98,7 +98,7 @@
   #viewCliente .grid{gap:6px}
   #servicos button,#barbeiros button{min-height:36px;padding:8px 6px;font-size:.9rem}
   #dias{display:grid;grid-template-columns:repeat(4,1fr)}
-  #dias button,#manualDias button,#agendaDias button{min-height:38px;padding:4px 1px;font-size:.72rem;line-height:1.35;white-space:pre-line}
+  #dias button,#manualDias button,#agendaDias button,#histDias button{min-height:38px;padding:4px 1px;font-size:.72rem;line-height:1.35;white-space:pre-line}
   #horarios{grid-template-columns:repeat(5,1fr)}
   #horarios button{min-height:31px;padding:6px 1px;font-size:.86rem}
   #viewCliente label{margin:0 0 4px;font-size:.88rem}
@@ -278,13 +278,8 @@
   <section id="secHistorico" class="hidden">
   <button class="mini ghost" style="color:var(--cream)" onclick="mostrarSecao(null)">← Voltar</button>
   <h2>Histórico de clientes</h2>
-  <div class="row" style="grid-template-columns:1fr 1fr 1fr">
-    <button class="mini" onclick="mudarHistDia(-1)">◀ Anterior</button>
-    <button class="mini" onclick="histHoje()">Hoje</button>
-    <button class="mini" onclick="mudarHistDia(1)">Próximo ▶</button>
-  </div>
   <label>Dia</label>
-  <input type="date" id="histData" onchange="histDataMudou()">
+  <div class="grid g4" id="histDias"></div>
   <div id="histMarcar" class="hidden" style="margin-top:12px">
   <h2 id="histMarcarTitulo">Marcar</h2>
   <label>Nome do cliente</label>
@@ -804,7 +799,7 @@ function abrirAgenda(){
   if (unsubAgenda){ unsubAgenda(); unsubAgenda = null; }
   agendaDia = nextOpenDays(new Date(), 7)[0];
   manual.dia = agendaDia; manual.hora = null; window._inicioDiasManual = 0;
-  histDia = dateKey(new Date());
+  histDia = dateKey(new Date()); window._histPagina = 0; window._ultimoHistDia = null;
   primeiraCarga = true;
   ouvirNovos();
   renderAvisoFeriado(); carregarFeriados();
@@ -1165,12 +1160,45 @@ function cancelarAgendamento(a){
 }
 
 /* ===== Histórico de clientes (sem foto) ===== */
-function mudarHistDia(delta){
-  var d = parseKey(histDia || dateKey(new Date())); d.setDate(d.getDate() + delta);
-  histDia = dateKey(d); carregarHistorico();
+/* Cartões de datas do histórico, igual ao agendamento: 4 dias por vez,
+   nome da semana inteiro + data, + mais dias / ↩ voltar na mesma linha
+   voltando de 1 em 1. Mostra os últimos 15 dias (inclui domingo e
+   feriado, que aparecem fechados); + mais dias anda pros dias anteriores. */
+function renderHistDias(){
+  var hoje = dateKey(new Date());
+  if (!histDia) histDia = hoje;
+  var todosDias = [];
+  for (var i = 14; i >= 0; i--){
+    var d = new Date(); d.setDate(d.getDate() - i);
+    todosDias.push(dateKey(d));
+  }
+  var ultimaPagina = Math.ceil(todosDias.length / 4) - 1;
+  var pagina = window._histPagina || 0;
+  if (window._ultimoHistDia !== histDia){
+    var idx = todosDias.indexOf(histDia);
+    if (idx > -1) pagina = Math.floor((todosDias.length - 1 - idx) / 4);
+  }
+  pagina = Math.max(0, Math.min(pagina, ultimaPagina));
+  window._ultimoHistDia = histDia;
+  window._histPagina = pagina;
+  var fim = todosDias.length - pagina * 4;
+  var visiveis = todosDias.slice(Math.max(0, fim - 4), fim);
+  botoes($("histDias"), visiveis, histDia,
+    function(d){ histDia = d; fecharHistRetro(); carregarHistorico(); },
+    function(d){ var pp = parseKey(d); return (d === hoje ? "Hoje" : DIAS_SEMANA[pp.getDay()]) + "\n" + pad(pp.getDate()) + "/" + pad(pp.getMonth()+1); });
+  var btnVoltar = document.createElement("button");
+  btnVoltar.textContent = "↩ voltar";
+  btnVoltar.style.gridColumn = "span 2"; btnVoltar.style.minHeight = "34px";
+  btnVoltar.disabled = pagina === 0;
+  btnVoltar.onclick = function(){ window._histPagina = pagina - 1; renderHistDias(); };
+  $("histDias").appendChild(btnVoltar);
+  var btnMais = document.createElement("button");
+  btnMais.textContent = "+ mais dias";
+  btnMais.style.gridColumn = "span 2"; btnMais.style.minHeight = "34px";
+  btnMais.disabled = pagina >= ultimaPagina;
+  btnMais.onclick = function(){ window._histPagina = pagina + 1; renderHistDias(); };
+  $("histDias").appendChild(btnMais);
 }
-function histHoje(){ histDia = dateKey(new Date()); carregarHistorico(); }
-function histDataMudou(){ if ($("histData").value){ histDia = $("histData").value; carregarHistorico(); } }
 function cardHistorico(a){
   var div = document.createElement("div"); div.className = "card";
   div.innerHTML = '<div style="flex:1"><div class="hora">' + a.hora + " · " + dayLabel(a.data, dateKey(new Date())) + '</div><div class="det">' +
@@ -1214,7 +1242,7 @@ function salvarHistRetro(){
 function carregarHistorico(){
   var el = $("histLista"); if (!el || !db || !eu) return;
   if (!histDia) histDia = dateKey(new Date());
-  $("histData").value = histDia;
+  renderHistDias();
   el.innerHTML = '<p class="hint">Carregando histórico…</p>';
   db.collection(COL_AG).where("data", "==", histDia).get().then(function(snap){
     var ags = snap.docs.map(function(d){ var o = d.data(); o.id = d.id; return o; })
