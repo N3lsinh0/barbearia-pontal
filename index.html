@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
+<meta name="app-versao" content="1797296326">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -1255,8 +1256,9 @@ function notificarCelular(titulo, texto){
 
 <script>
 (function(){
-  var inicio = Date.now();
+  var inicio = Date.now(), escondido = false;
   function esconder(){
+    if (escondido) return; escondido = true;
     var espera = Math.max(0, 750 - (Date.now() - inicio));
     setTimeout(function(){
       var el = document.getElementById('carregando');
@@ -1265,9 +1267,33 @@ function notificarCelular(titulo, texto){
       setTimeout(function(){ el.style.display = 'none'; }, 380);
     }, espera);
   }
-  if (document.readyState === 'complete') esconder();
-  else window.addEventListener('load', esconder);
-  setTimeout(esconder, 3500); /* nunca trava na tela */
+  /* durante o carregamento, busca a versão mais nova; se houver, recarrega nela */
+  function buscarVersaoNova(){
+    var atual = (document.querySelector('meta[name="app-versao"]') || {}).content || '';
+    var ctrl = ('AbortController' in window) ? new AbortController() : null;
+    var limite = setTimeout(function(){ if (ctrl) ctrl.abort(); esconder(); }, 2800);
+    if (!window.fetch){ clearTimeout(limite); esconder(); return; }
+    fetch(location.pathname + '?checar=' + Date.now(), { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+      .then(function(r){ return r.text(); })
+      .then(function(txt){
+        clearTimeout(limite);
+        var m = txt.match(/name="app-versao" content="(\d+)"/);
+        if (m && atual && m[1] !== atual){
+          var jaTentou = null;
+          try { jaTentou = sessionStorage.getItem('pontal_versao_' + m[1]); } catch(e){}
+          if (!jaTentou){
+            try { sessionStorage.setItem('pontal_versao_' + m[1], '1'); } catch(e){}
+            location.replace(location.pathname + '?atualizado=' + m[1]);
+            return; /* fica no carregamento até a nova abrir */
+          }
+        }
+        esconder();
+      })
+      .catch(function(){ clearTimeout(limite); esconder(); });
+  }
+  if (document.readyState === 'complete') buscarVersaoNova();
+  else window.addEventListener('load', buscarVersaoNova);
+  setTimeout(esconder, 4000); /* nunca trava na tela */
   /* atualização ao abrir: se o service worker trocar, recarrega 1 vez */
   if ('serviceWorker' in navigator){
     navigator.serviceWorker.addEventListener('controllerchange', function(){
