@@ -126,6 +126,16 @@
   #viewAgenda .grid{gap:6px}
   #viewAgenda .grid button{min-height:40px;padding:8px 4px}
   #viewAgenda label{margin:8px 0 4px;font-size:.88rem}
+  #viewEntrada{position:fixed;inset:0;z-index:90;background:radial-gradient(ellipse at 50% -10%,#24365e 0%,transparent 55%),linear-gradient(180deg,#14244a,#101d38 60%,#0b1529);display:flex;align-items:center;justify-content:center;padding:18px}
+  #viewEntrada .cartao{width:100%;max-width:380px;text-align:center;border:3px double rgba(201,168,106,.8);border-radius:10px;padding:22px 20px;background:linear-gradient(160deg,rgba(28,48,96,.92),rgba(18,34,66,.95));box-shadow:0 10px 34px rgba(0,0,0,.55)}
+  #viewEntrada img{width:110px;height:110px;object-fit:contain}
+  #viewEntrada h2{margin:8px 0 2px}
+  #viewEntrada .bemvindo{color:var(--cream2);font-style:italic;margin:6px 0 4px}
+  #viewEntrada label{text-align:left;margin:12px 0 5px}
+  #viewEntrada input{min-height:48px;padding:12px}
+  #entradaErro{display:none;color:var(--bad);margin-top:10px;font-weight:700}
+  #dadosSalvos{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-size:.92rem;color:var(--cream)}
+  #dadosSalvos button{min-height:30px;padding:3px 12px;font-size:.82rem}
   #btnAgendar{position:fixed;left:50%;transform:translateX(-50%);width:calc(100% - 24px);bottom:4px;max-width:496px;margin:0;min-height:46px;z-index:60;box-shadow:0 6px 20px rgba(0,0,0,.7)}
 </style>
 </head>
@@ -137,6 +147,22 @@
   <h1>BARBEARIA PONTAL</h1>
   <p class="sub">Segunda a sábado · 9h30 às 20h<br>Segunda até 17h · Domingo fechado</p>
 </header>
+
+
+<!-- ENTRADA DO CLIENTE -->
+<div id="viewEntrada" class="hidden">
+  <div class="cartao">
+    <img src="logo.png?v=9" alt="Barbearia Pontal" onclick="toqueSecreto()">
+    <h2>Bem-vindo</h2>
+    <p class="bemvindo">✂ Barbearia Pontal · desde os anos 1900 ✂<br>Seu nome e WhatsApp pra agendar rapidinho.</p>
+    <label for="entradaNome">Seu nome</label>
+    <input id="entradaNome" type="text" placeholder="Seu nome" autocomplete="name">
+    <label for="entradaWhats">Seu WhatsApp</label>
+    <input id="entradaWhats" type="tel" inputmode="numeric" placeholder="(12) 99999-9999" autocomplete="tel" oninput="mascaraWhats(this)">
+    <div id="entradaErro"></div>
+    <button class="big" id="btnEntrarCliente" onclick="entrarCliente()">Entrar</button>
+  </div>
+</div>
 
 <button id="tabCliente" style="display:none" onclick="showView('cliente')">Agendar</button>
 
@@ -154,10 +180,9 @@
   <h2>4 · Horário</h2>
   <div class="grid g4" id="horarios"><p class="hint">Escolha o barbeiro e o dia.</p></div>
   <h2>5 · Seus dados</h2>
-  <div class="row" style="gap:8px">
-    <div><label>Seu nome</label><input id="nomeCliente" type="text" placeholder="Seu nome" autocomplete="name"></div>
-    <div><label>Seu WhatsApp</label><input id="telefoneCliente" type="tel" placeholder="(12) 99999-9999" autocomplete="tel"></div>
-  </div>
+  <div id="dadosSalvos"><span id="dadosTexto"></span><button type="button" onclick="trocarDados()">trocar</button></div>
+  <input id="nomeCliente" type="hidden">
+  <input id="telefoneCliente" type="hidden">
   <button class="big" id="btnAgendar" onclick="agendarCliente()">Agendar</button>
 <!-- Lista de espera (cliente) removida da interface em 14/12/2026 (recolocar depois) --><!-- Avaliar atendimento (cliente) removida da interface em 14/12/2026 (recolocar depois) --></main>
 
@@ -528,7 +553,7 @@ function agendarCliente(){
       salvarLembrete(dadosAg);
       $("agendadoTexto").innerHTML = "<b>" + nome + "</b><br>" + sel.servico + " com <b>" + sel.barbeiro + "</b><br>" + dayLabel(sel.dia, dateKey(new Date())) + " às <b>" + sel.hora + "</b>";
       $("modalAgendado").style.display = "flex";
-      sel.hora = null; $("nomeCliente").value = ""; $("telefoneCliente").value = ""; renderCliente(); carregarHorarios();
+      sel.hora = null; aplicarClienteSalvo(); renderCliente(); carregarHorarios();
     })
     .catch(function(e){
       if (e && e.code === "slot-ocupado"){ msg("Esse horário acabou de ser ocupado. Escolha outro.", false); sel.hora = null; carregarHorarios(); }
@@ -1066,6 +1091,48 @@ function atualizarApp(){
   });
 }
 
+
+/* ===== Entrada do cliente (nome + WhatsApp salvos no aparelho) ===== */
+function mascaraWhats(el){
+  var d = el.value.replace(/\D/g,"");
+  if (d.length > 11 && d.indexOf("55") === 0) d = d.slice(2);
+  d = d.slice(0,11);
+  if (d.length > 6) el.value = "(" + d.slice(0,2) + ") " + d.slice(2, d.length-4) + "-" + d.slice(-4);
+  else if (d.length > 2) el.value = "(" + d.slice(0,2) + ") " + d.slice(2);
+  else el.value = d;
+}
+function clienteSalvo(){
+  try { return JSON.parse(localStorage.getItem("barbearia_cliente") || "null"); } catch(e){ return null; }
+}
+function aplicarClienteSalvo(){
+  var c = clienteSalvo();
+  if (!c) return false;
+  $("nomeCliente").value = c.nome; $("telefoneCliente").value = c.whats;
+  $("dadosTexto").textContent = "✂ " + c.nome + " · " + c.whats;
+  return true;
+}
+function mostrarEntrada(){
+  var c = clienteSalvo();
+  if (c){ $("entradaNome").value = c.nome; $("entradaWhats").value = c.whats; }
+  $("entradaErro").style.display = "none";
+  $("viewEntrada").classList.remove("hidden");
+}
+function trocarDados(){ mostrarEntrada(); }
+function entrarCliente(){
+  var nome = $("entradaNome").value.trim();
+  var whats = $("entradaWhats").value.trim();
+  var dig = whats.replace(/\D/g,"");
+  if (dig.length > 11 && dig.indexOf("55") === 0) dig = dig.slice(2);
+  var erro = $("entradaErro");
+  if (nome.length < 2){ erro.textContent = "Digite seu nome."; erro.style.display = "block"; return; }
+  if (dig.length < 10 || dig.length > 11){ erro.textContent = "Digite seu WhatsApp com DDD, ex.: (12) 99999-9999."; erro.style.display = "block"; return; }
+  mascaraWhats($("entradaWhats")); whats = $("entradaWhats").value.trim();
+  try { localStorage.setItem("barbearia_cliente", JSON.stringify({ nome: nome, whats: whats })); } catch(e){}
+  aplicarClienteSalvo();
+  $("viewEntrada").classList.add("hidden");
+  msg("Bem-vindo, " + nome.split(" ")[0] + "! Escolha o serviço e o horário.", true);
+}
+
 /* ===== Navegação ===== */
 function showView(v){
   $("viewCliente").classList.toggle("hidden", v !== "cliente");
@@ -1090,6 +1157,7 @@ if (typeof document !== "undefined" && document.getElementById("servicos")){
     if (salvo && LOGIN_NOMES.indexOf(salvo) !== -1){ eu = salvo; loginSel = salvo; }
   } catch(e){}
   if (eu){ primeiraCarga = true; ouvirNovos(); }
+  if (!aplicarClienteSalvo() && !eu) mostrarEntrada();
   verificarLembretes();
   setInterval(verificarLembretes, 60000);
 }
