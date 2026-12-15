@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797297203">
+<meta name="app-versao" content="1797297273">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -213,7 +213,7 @@
     <button class="menuCard" onclick="mostrarSecao('caixa')"><span class="medalha">$</span><span><b>Caixa</b><small>dia / semana / mês</small></span></button>
     <button class="menuCard" onclick="mostrarSecao('historico')"><span class="medalha">☰</span><span><b>Histórico</b><small>dias anteriores</small></span></button>
     <button class="menuCard" onclick="mostrarSecao('pausas')"><span class="medalha">◐</span><span><b>Pausas</b><small>almoço e folgas</small></span></button>
-    <button class="menuCard" onclick="mostrarSecao('marcar')"><span class="medalha">+</span><span><b>Marcar</b><small>manualmente</small></span></button>
+    <button class="menuCard" id="menuCardMarcar" onclick="mostrarSecao('marcar')"><span class="medalha">+</span><span><b>Marcar</b><small>manualmente</small></span></button>
     <button class="menuCard" id="menuCardMeuBotao" onclick="mostrarSecao('meubotao')"><span class="medalha">👤</span><span><b>Meu botão</b><small id="menuBotaoSub">ativar / desativar</small></span></button>
   </div>
   <div id="proximoWrap">
@@ -601,6 +601,14 @@ function aplicarVisibilidadeLogin(){
   /* ativado: cartão Meu botão some da área dele (boneco no topo continua) */
   var mc = $("menuCardMeuBotao");
   if (mc) mc.style.display = (eu && bonecoDe() === eu) ? "none" : "";
+  /* Meu botão sumiu: Marcar vai pro meio, alinhado */
+  var mk = $("menuCardMarcar");
+  if (mk){
+    var semMeu = !!(eu && bonecoDe() === eu);
+    mk.style.gridColumn = semMeu ? "1 / -1" : "";
+    mk.style.justifySelf = semMeu ? "center" : "";
+    mk.style.width = semMeu ? "calc(50% - 5px)" : "";
+  }
   var t = $("btnTrava");
   if (t) t.textContent = "Travar botão dos barbeiros: " + (travaGeral ? "ligado" : "desligado");
 }
