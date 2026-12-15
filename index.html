@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797298884">
+<meta name="app-versao" content="1797298967">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -1058,8 +1058,7 @@ function ouvirNovos(){
         if (ch.type !== "added") return;
         var a = ch.doc.data();
         if (a.origem === "manual" || a.origem === "historico" || a.status === "cancelado") return;
-        var texto = "Novo agendamento: " + a.cliente + " · " + a.servico +
-          (ehMestre() ? " com " + a.barbeiro : "") + " · " +
+        var texto = a.cliente + " agendou " +
           dayLabel(a.data, dateKey(new Date())) + " às " + a.hora;
         var b = $("banner"); b.textContent = "🔔 " + texto; b.className = "banner show";
         setTimeout(function(){ b.className = "banner"; }, 15000);
