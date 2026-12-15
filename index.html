@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797298021">
+<meta name="app-versao" content="1797298022">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -949,16 +949,24 @@ function renderManualDias(){
   var todosDias = nextOpenDays(new Date(), 15);
   if (!manual.dia || todosDias.indexOf(manual.dia) === -1) manual.dia = todosDias[0];
   var inicio = window._inicioDiasManual || 0;
-  if (todosDias.indexOf(manual.dia) < inicio || todosDias.indexOf(manual.dia) > inicio + 3)
+  if (window._ultimoDiaManual !== manual.dia && (todosDias.indexOf(manual.dia) < inicio || todosDias.indexOf(manual.dia) > inicio + 3))
     inicio = Math.floor(todosDias.indexOf(manual.dia) / 4) * 4;
+  window._ultimoDiaManual = manual.dia;
   window._inicioDiasManual = inicio;
   botoes($("manualDias"), todosDias.slice(inicio, inicio + 4), manual.dia,
     function(d){ manual.dia = d; manual.hora = null; renderManualDias(); carregarManualHorarios(); },
     function(d){ var pp = parseKey(d); return (d === hoje ? "Hoje" : DIAS_SEMANA[pp.getDay()]) + "\n" + pad(pp.getDate()) + "/" + pad(pp.getMonth()+1); });
+  var btnVoltar = document.createElement("button");
+  btnVoltar.textContent = "↩ voltar";
+  btnVoltar.style.gridColumn = "span 2"; btnVoltar.style.minHeight = "34px";
+  btnVoltar.disabled = inicio === 0;
+  btnVoltar.onclick = function(){ window._inicioDiasManual = Math.max(0, inicio - 4); renderManualDias(); };
+  $("manualDias").appendChild(btnVoltar);
   var btnMais = document.createElement("button");
-  btnMais.textContent = inicio + 4 < todosDias.length ? "+ mais dias" : "↩ voltar";
-  btnMais.style.gridColumn = "1 / -1"; btnMais.style.minHeight = "34px";
-  btnMais.onclick = function(){ window._inicioDiasManual = inicio + 4 < todosDias.length ? inicio + 4 : 0; renderManualDias(); };
+  btnMais.textContent = "+ mais dias";
+  btnMais.style.gridColumn = "span 2"; btnMais.style.minHeight = "34px";
+  btnMais.disabled = inicio + 4 >= todosDias.length;
+  btnMais.onclick = function(){ window._inicioDiasManual = inicio + 4; renderManualDias(); };
   $("manualDias").appendChild(btnMais);
 }
 function carregarManualHorarios(){
