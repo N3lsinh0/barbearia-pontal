@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797299063">
+<meta name="app-versao" content="1797299168">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -806,6 +806,10 @@ function abrirAgenda(){
   renderAgenda();
   carregarCaixa();
   carregarHistorico(); /* carregarAvaliacoes(); desativado */
+  if (window._destinoPendente){
+    var _pend = window._destinoPendente; window._destinoPendente = null;
+    aplicarDestinoBarbeiro(_pend);
+  }
 }
 
 /* Aviso de feriado próximo: admin decide trabalhar ou fechar. */
@@ -1040,6 +1044,67 @@ function salvarPausa(){
     .catch(erroFirestore);
 }
 
+/* ===== Toque na notificação: abre na tela certa =====
+   Barbeiro -> agenda daquele dia. Cliente -> horário dele.
+   Funciona com app aberto (postMessage do service worker), fechado
+   (URL ?ir=... aberta pelo service worker) e no banner dentro do app. */
+function aplicarDestinoBarbeiro(d){
+  if (ehMestre() && d.barbeiro && BARBEIROS.indexOf(d.barbeiro) !== -1) filtroBarbeiro = d.barbeiro;
+  if (d.data) agendaDia = d.data;
+  showView("agenda");
+  mostrarSecao("agenda");
+  renderAgenda();
+  msg("🔔 " + (d.cliente ? d.cliente + " · " : "") +
+    dayLabel(agendaDia, dateKey(new Date())) + (d.hora ? " às " + d.hora : ""), true);
+}
+function abrirDestinoNotificacao(d){
+  if (!d || !d.tipo) return;
+  if (d.tipo === "barbeiro"){
+    if (!eu){
+      window._destinoPendente = d;
+      if (d.barbeiro && LOGIN_NOMES.indexOf(d.barbeiro) !== -1){ loginSel = d.barbeiro; renderLogin(); }
+      showView("login");
+      msg("Entre com sua senha pra ver a agenda desse horário.", true);
+      return;
+    }
+    abrirAgenda();
+    aplicarDestinoBarbeiro(d);
+    return;
+  }
+  /* cliente: vai pro horário dele */
+  if (presoNaArea()){ abrirAgenda(); return; }
+  $("viewEntrada").classList.add("hidden");
+  if (d.servico && SERVICOS.indexOf(d.servico) !== -1) sel.servico = d.servico;
+  if (d.barbeiro && BARBEIROS.indexOf(d.barbeiro) !== -1) sel.barbeiro = d.barbeiro;
+  if (d.data) sel.dia = d.data;
+  sel.hora = d.hora || null;
+  autoAvancarDia = false;
+  showView("cliente");
+  renderCliente(); carregarHorarios();
+  var mostrarCartao = function(){
+    if (!$("modalAgendado")) return;
+    $("agendadoTexto").innerHTML = (d.cliente ? "<b>" + escapeHtml(d.cliente) + "</b><br>" : "") +
+      escapeHtml(sel.servico) + " com <b>" + escapeHtml(sel.barbeiro) + "</b><br>" +
+      dayLabel(sel.dia, dateKey(new Date())) + " às <b>" + escapeHtml(sel.hora || "") + "</b>";
+    $("modalAgendado").style.display = "flex";
+  };
+  /* abertura fria pela notificação: cartão ainda não foi lido da página */
+  if ($("modalAgendado")) mostrarCartao();
+  else document.addEventListener("DOMContentLoaded", mostrarCartao);
+}
+function destinoDaUrl(){
+  try {
+    var q = new URLSearchParams(location.search);
+    if (!q.get("ir")) return null;
+    return { tipo: q.get("ir"), data: q.get("data"), hora: q.get("hora"),
+             barbeiro: q.get("barbeiro"), servico: q.get("servico"), cliente: q.get("cliente") };
+  } catch(e){ return null; }
+}
+if ("serviceWorker" in navigator)
+  navigator.serviceWorker.addEventListener("message", function(e){
+    if (e.data && e.data.tipo === "abrir-destino") abrirDestinoNotificacao(e.data.destino);
+  });
+
 /* ===== Notificação dentro do app ===== */
 function ouvirNovos(){
   if (!db || unsubAgenda) return;
@@ -1055,9 +1120,13 @@ function ouvirNovos(){
         if (a.origem === "manual" || a.origem === "historico" || a.status === "cancelado") return;
         var texto = a.cliente + " agendou " +
           dayLabel(a.data, dateKey(new Date())) + " às " + a.hora;
+        var destino = { tipo: "barbeiro", data: a.data, hora: a.hora,
+                        barbeiro: a.barbeiro, servico: a.servico, cliente: a.cliente };
         var b = $("banner"); b.textContent = "🔔 " + texto; b.className = "banner show";
+        b.style.cursor = "pointer";
+        b.onclick = function(){ b.className = "banner"; abrirDestinoNotificacao(destino); };
         setTimeout(function(){ b.className = "banner"; }, 15000);
-        if (typeof notificarCelular === "function") notificarCelular("Barbearia Pontal", texto);
+        if (typeof notificarCelular === "function") notificarCelular("Barbearia Pontal", texto, destino);
         if (agendaDia === a.data) carregarAgenda();
       });
     }, function(e){ console.error(e); });
@@ -1092,9 +1161,13 @@ function verificarLembretes(){
     if (!l.avisado && quando.getTime() - agora <= 60*60*1000 && quando.getTime() > agora){
       l.avisado = true; mudou = true;
       var texto = "Lembrete: seu horário na Barbearia Pontal é hoje às " + l.hora + ".";
+      var destino = { tipo: "cliente", data: l.data, hora: l.hora,
+                      barbeiro: l.barbeiro, servico: l.servico, cliente: l.cliente };
       var b = $("banner"); if (b){ b.textContent = "⏰ " + texto; b.className = "banner show";
+        b.style.cursor = "pointer";
+        b.onclick = function(){ b.className = "banner"; abrirDestinoNotificacao(destino); };
         setTimeout(function(){ b.className = "banner"; }, 20000); }
-      if (typeof notificarCelular === "function") notificarCelular("Barbearia Pontal", texto);
+      if (typeof notificarCelular === "function") notificarCelular("Barbearia Pontal", texto, destino);
     }
     return true;
   });
@@ -1457,6 +1530,11 @@ if (typeof document !== "undefined" && document.getElementById("servicos")){
   if (eu){ primeiraCarga = true; ouvirNovos(); }
   if (presoNaArea()) abrirAgenda();
   else if (!aplicarClienteSalvo() && !eu) mostrarEntrada();
+  var _destinoUrl = destinoDaUrl();
+  if (_destinoUrl){
+    try { history.replaceState(null, "", location.pathname); } catch(e){}
+    abrirDestinoNotificacao(_destinoUrl);
+  }
   verificarLembretes();
   setInterval(verificarLembretes, 60000);
 }
@@ -1521,23 +1599,44 @@ function confirmarApp(texto){
 <script>
 function testarNotificacao(){
   var texto="Lembrete: seu horário na Barbearia Pontal é hoje às 18:40.";
-  notificarCelular("Barbearia Pontal", texto);
+  var hoje=new Date(), pad2=function(n){return (n<10?"0":"")+n;};
+  notificarCelular("Barbearia Pontal", texto,
+    { tipo:"cliente", data:hoje.getFullYear()+"-"+pad2(hoje.getMonth()+1)+"-"+pad2(hoje.getDate()),
+      hora:"18:40", barbeiro:"Adriano", servico:"Corte", cliente:"" });
 }
 </script>
 
 <script>
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
-function notificarCelular(titulo, texto){
+function notificarCelular(titulo, texto, destino){
   if (!('Notification' in window)) return Promise.resolve(false);
   function enviar(){
     if (Notification.permission !== 'granted') return false;
+    var urlDestino = './';
+    if (destino && destino.tipo){
+      var q = ['ir=' + encodeURIComponent(destino.tipo)];
+      ['data','hora','barbeiro','servico','cliente'].forEach(function(k){
+        if (destino[k]) q.push(k + '=' + encodeURIComponent(destino[k]));
+      });
+      urlDestino = './?' + q.join('&');
+    }
+    function semSW(){
+      try{
+        var n = new Notification(titulo,{body:texto,icon:'logo.png'});
+        n.onclick = function(){
+          try{ window.focus(); }catch(e){}
+          if (destino && typeof abrirDestinoNotificacao === 'function') abrirDestinoNotificacao(destino);
+          n.close();
+        };
+        return true;
+      }catch(e){ return false; }
+    }
     if ('serviceWorker' in navigator)
       return navigator.serviceWorker.ready.then(function(reg){
-        return reg.showNotification(titulo,{body:texto,icon:'icon-notif.png',badge:'icon-notif.png',vibrate:[200,100,200]});
-      }).then(function(){return true;}).catch(function(){
-        try{ new Notification(titulo,{body:texto,icon:'logo.png'}); return true; }catch(e){ return false; }
-      });
-    try{ new Notification(titulo,{body:texto,icon:'logo.png'}); return true; }catch(e){ return false; }
+        return reg.showNotification(titulo,{body:texto,icon:'icon-notif.png',badge:'icon-notif.png',
+          vibrate:[200,100,200], data:{ destino:destino || null, url:urlDestino }});
+      }).then(function(){return true;}).catch(semSW);
+    return semSW();
   }
   if (Notification.permission === 'default')
     return Notification.requestPermission().then(enviar).catch(function(){return false;});
