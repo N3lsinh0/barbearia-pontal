@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797297345">
+<meta name="app-versao" content="1797297433">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -98,7 +98,7 @@
   #viewCliente .grid{gap:6px}
   #servicos button,#barbeiros button{min-height:36px;padding:8px 6px;font-size:.9rem}
   #dias{display:grid;grid-template-columns:repeat(4,1fr)}
-  #dias button,#manualDias button{min-height:38px;padding:4px 1px;font-size:.72rem;line-height:1.35;white-space:pre-line}
+  #dias button,#manualDias button,#agendaDias button{min-height:38px;padding:4px 1px;font-size:.72rem;line-height:1.35;white-space:pre-line}
   #horarios{grid-template-columns:repeat(5,1fr)}
   #horarios button{min-height:31px;padding:6px 1px;font-size:.86rem}
   #viewCliente label{margin:0 0 4px;font-size:.88rem}
@@ -365,7 +365,7 @@ function freeSlots(key, ocupados, pausas){
     return !(pausas || []).some(function(p){ return m >= toMin(p.inicio) && m < toMin(p.fim); });
   });
 }
-var DIAS_SEMANA = ["dom","seg","ter","qua","qui","sex","sáb"];
+var DIAS_SEMANA = ["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"];
 function dayLabel(key, todayKey){
   var d = parseKey(key);
   var base = DIAS_SEMANA[d.getDay()] + " " + pad(d.getDate()) + "/" + pad(d.getMonth()+1);
@@ -497,7 +497,7 @@ function renderCliente(){
   var diasVisiveis = todosDias.slice(inicioDias, inicioDias + 4);
   botoes($("dias"), diasVisiveis, sel.dia,
     function(d){ autoAvancarDia = false; sel.dia = d; sel.hora = null; renderCliente(); carregarHorarios(); },
-    function(d){ var p = parseKey(d); return (d === hoje ? "Hoje" : ["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"][p.getDay()]) + "\n" + pad(p.getDate()) + "/" + pad(p.getMonth()+1); });
+    function(d){ var p = parseKey(d); return (d === hoje ? "Hoje" : DIAS_SEMANA[p.getDay()]) + "\n" + pad(p.getDate()) + "/" + pad(p.getMonth()+1); });
   var btnMais = document.createElement("button");
   btnMais.textContent = inicioDias + 4 < todosDias.length ? "+ mais dias" : "↩ voltar";
   btnMais.style.gridColumn = "1 / -1"; btnMais.style.minHeight = "34px";
@@ -740,7 +740,7 @@ function abrirAgenda(){
   $("agendaTitulo").textContent = "Área do barbeiro";
   $("saudacaoOla").textContent = "✂ Olá, " + eu + (ehMestre() ? " (admin)" : "") + " ✂";
   var _d = new Date();
-  $("saudacaoData").textContent = ["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"][_d.getDay()] + ", " + pad(_d.getDate()) + "/" + pad(_d.getMonth()+1);
+  $("saudacaoData").textContent = DIAS_SEMANA[_d.getDay()] + ", " + pad(_d.getDate()) + "/" + pad(_d.getMonth()+1);
   mostrarSecao(null);
   $("adminFiltroWrap").classList.toggle("hidden", !ehMestre());
   $("manualBarbeiroWrap").classList.toggle("hidden", !ehMestre());
@@ -771,7 +771,7 @@ function renderAgenda(){
   }
   botoes($("agendaDias"), nextOpenDays(new Date(), 7), agendaDia,
     function(d){ agendaDia = d; manual.hora = null; renderAgenda(); },
-    function(d){ return dayLabel(d, hoje); });
+    function(d){ var p = parseKey(d); return (d === hoje ? "Hoje" : DIAS_SEMANA[p.getDay()]) + "\n" + pad(p.getDate()) + "/" + pad(p.getMonth()+1); });
   botoes($("manualServicos"), SERVICOS, manual.servico, function(s){ manual.servico = s; renderAgenda(); });
   renderManualDias();
   carregarManualHorarios();
@@ -867,7 +867,7 @@ function renderManualDias(){
   window._inicioDiasManual = inicio;
   botoes($("manualDias"), todosDias.slice(inicio, inicio + 4), manual.dia,
     function(d){ manual.dia = d; manual.hora = null; renderManualDias(); carregarManualHorarios(); },
-    function(d){ var pp = parseKey(d); return (d === hoje ? "Hoje" : ["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"][pp.getDay()]) + "\n" + pad(pp.getDate()) + "/" + pad(pp.getMonth()+1); });
+    function(d){ var pp = parseKey(d); return (d === hoje ? "Hoje" : DIAS_SEMANA[pp.getDay()]) + "\n" + pad(pp.getDate()) + "/" + pad(pp.getMonth()+1); });
   var btnMais = document.createElement("button");
   btnMais.textContent = inicio + 4 < todosDias.length ? "+ mais dias" : "↩ voltar";
   btnMais.style.gridColumn = "1 / -1"; btnMais.style.minHeight = "34px";
