@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797297273">
+<meta name="app-versao" content="1797297345">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -210,10 +210,10 @@
   <div class="saudacao"><div class="ola" id="saudacaoOla">✂ Olá ✂</div><div class="data" id="saudacaoData"></div></div>
   <div id="menuBarbeiro" class="menuBarbeiro">
     <button class="menuCard" onclick="mostrarSecao('agenda')"><span class="medalha">✂</span><span><b>Agenda do dia</b><small id="menuAgendaSub">horários</small></span></button>
-    <button class="menuCard" onclick="mostrarSecao('caixa')"><span class="medalha">$</span><span><b>Caixa</b><small>dia / semana / mês</small></span></button>
+    <button class="menuCard" id="menuCardMarcar" onclick="mostrarSecao('marcar')"><span class="medalha">+</span><span><b>Marcar</b><small>manualmente</small></span></button>
     <button class="menuCard" onclick="mostrarSecao('historico')"><span class="medalha">☰</span><span><b>Histórico</b><small>dias anteriores</small></span></button>
     <button class="menuCard" onclick="mostrarSecao('pausas')"><span class="medalha">◐</span><span><b>Pausas</b><small>almoço e folgas</small></span></button>
-    <button class="menuCard" id="menuCardMarcar" onclick="mostrarSecao('marcar')"><span class="medalha">+</span><span><b>Marcar</b><small>manualmente</small></span></button>
+    <button class="menuCard" id="menuCardCaixa" onclick="mostrarSecao('caixa')"><span class="medalha">$</span><span><b>Caixa</b><small>dia / semana / mês</small></span></button>
     <button class="menuCard" id="menuCardMeuBotao" onclick="mostrarSecao('meubotao')"><span class="medalha">👤</span><span><b>Meu botão</b><small id="menuBotaoSub">ativar / desativar</small></span></button>
   </div>
   <div id="proximoWrap">
@@ -256,6 +256,14 @@
   <div id="pausaBarbeiroWrap" class="hidden">
     <label>Barbeiro</label>
     <div class="grid g3" id="pausaBarbeiros"></div>
+  </div>
+  <label>Almoço rápido 🍽</label>
+  <div class="grid g2" id="almocoRapido">
+    <button onclick="almocoRapido('12:00','13:00')">12:00 – 13:00</button>
+    <button onclick="almocoRapido('12:30','13:30')">12:30 – 13:30</button>
+    <button onclick="almocoRapido('13:00','14:00')">13:00 – 14:00</button>
+    <button onclick="almocoAgora()">1h a partir de agora</button>
+    <button onclick="tirarAlmoco()" style="grid-column:1/-1">Tirar almoço de hoje</button>
   </div>
   <div class="row">
     <div><label>Começa</label><select id="pausaInicio"></select></div>
@@ -601,8 +609,8 @@ function aplicarVisibilidadeLogin(){
   /* ativado: cartão Meu botão some da área dele (boneco no topo continua) */
   var mc = $("menuCardMeuBotao");
   if (mc) mc.style.display = (eu && bonecoDe() === eu) ? "none" : "";
-  /* Meu botão sumiu: Marcar vai pro meio, alinhado */
-  var mk = $("menuCardMarcar");
+  /* Meu botão sumiu: último cartão vai pro meio, alinhado */
+  var mk = $("menuCardCaixa");
   if (mk){
     var semMeu = !!(eu && bonecoDe() === eu);
     mk.style.gridColumn = semMeu ? "1 / -1" : "";
@@ -896,6 +904,28 @@ function agendarManual(){
       if (e && e.code === "slot-ocupado"){ msg("Esse horário acabou de ser ocupado.", false); carregarManualHorarios(); }
       else erroFirestore(e);
     });
+}
+function almocoRapido(ini, fim){
+  if (!db) return msg("Sem conexão com o banco de dados.", false);
+  db.collection(COL_PA).add({ barbeiro: ehMestre() ? pausaBarbeiro : eu, data: agendaDia, inicio: ini, fim: fim })
+    .then(function(){ msg("Almoço bloqueado: " + ini + " – " + fim + ".", true); renderAgenda(); })
+    .catch(erroFirestore);
+}
+function almocoAgora(){
+  var agora = new Date();
+  var iniMin = Math.ceil((agora.getHours()*60 + agora.getMinutes()) / 30) * 30;
+  function fmt(m){ return pad(Math.floor(m/60)) + ":" + pad(m%60); }
+  almocoRapido(fmt(iniMin), fmt(iniMin + 60));
+}
+function tirarAlmoco(){
+  if (!db) return msg("Sem conexão com o banco de dados.", false);
+  var alvo = ehMestre() ? pausaBarbeiro : eu;
+  db.collection(COL_PA).where("barbeiro","==",alvo).where("data","==",agendaDia).get()
+    .then(function(snap){
+      if (snap.empty) return msg("Sem almoço/pausa neste dia.", false);
+      var ps = []; snap.forEach(function(doc){ ps.push(doc.ref.delete()); });
+      return Promise.all(ps).then(function(){ msg("Almoço tirado.", true); renderAgenda(); });
+    }).catch(erroFirestore);
 }
 function salvarPausa(){
   var ini = $("pausaInicio").value, fim = $("pausaFim").value;
