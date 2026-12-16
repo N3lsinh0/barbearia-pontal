@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797384851">
+<meta name="app-versao" content="1797385103">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -39,7 +39,7 @@
   input::placeholder{color:#8d97b5;font-style:italic}
   .tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
   .tabs button{font-family:Cinzel,Georgia,serif;font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:.92rem}
-  .msg{border-radius:6px;padding:14px;margin-top:16px;display:none;line-height:1.45;border:3px double currentColor}
+  .msg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:150;width:min(88vw,380px);text-align:center;border-radius:10px;padding:20px 18px;display:none;line-height:1.45;border:3px double currentColor;box-shadow:0 14px 44px rgba(0,0,0,.6);font-weight:700}
   .msg.ok{display:block;background:#123524;color:#dff7e8}
   .msg.err{display:block;background:#3d1620;color:#ffe3e3}
   .banner{display:none;background:linear-gradient(180deg,#f6e7c4,#e3cb96);color:var(--navy);border:3px double var(--navy);border-radius:6px;padding:14px;margin-top:14px;font-weight:700}
