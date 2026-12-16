@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797385487">
+<meta name="app-versao" content="1797385529">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -2032,7 +2032,7 @@ function notificarCelular(titulo, texto, destino){
   var inicio = Date.now(), escondido = false;
   function esconder(){
     if (escondido) return; escondido = true;
-    var espera = Math.max(0, 750 - (Date.now() - inicio));
+    var espera = Math.max(0, 1800 - (Date.now() - inicio));
     setTimeout(function(){
       var el = document.getElementById('carregando');
       if (!el) return;
