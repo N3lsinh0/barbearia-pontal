@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797387330">
+<meta name="app-versao" content="1797387404">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -1973,8 +1973,9 @@ function abrirRemarcar(){
   document.getElementById('remarcarAtual').textContent='Atual: '+dayLabel(a.data,dateKey(new Date()))+' às '+a.hora+' com '+a.barbeiro;
   var dias=[], base=parseKey(a.data);
   for(var i=0;i<=3;i++){ var d=new Date(base); d.setDate(d.getDate()+i); var k=dateKey(d); if(!diaFechado(k)) dias.push(k); }
-  remarcarDia=dias[0]||a.data;
-  botoes(document.getElementById('remarcarDias'),dias.map(function(k){return dayLabel(k,dateKey(new Date()));}),dayLabel(remarcarDia,dateKey(new Date())),function(lbl){ remarcarDia=dias[dias.map(function(k){return dayLabel(k,dateKey(new Date()));}).indexOf(lbl)]; abrirRemarcar(); });
+  if(!remarcarDia || dias.indexOf(remarcarDia)===-1) remarcarDia=dias[0]||a.data;
+  var elDias=document.getElementById('remarcarDias'); elDias.innerHTML='';
+  dias.forEach(function(k){ var b=document.createElement('button'); b.textContent=dayLabel(k,dateKey(new Date())); if(k===remarcarDia) b.className='sel'; b.onclick=function(){ remarcarDia=k; abrirRemarcar(); }; elDias.appendChild(b); });
   carregarRemarcarHoras();
 }
 function carregarRemarcarHoras(){
