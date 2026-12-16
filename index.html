@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797387404">
+<meta name="app-versao" content="1797387468">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -1989,7 +1989,7 @@ function carregarRemarcarHoras(){
     }
     if(!livres.length){ el.innerHTML='<p class="hint" style="grid-column:1/-1">Nenhum horário livre nesse dia.</p>'; return; }
     botoes(el,livres,null,function(h){
-      confirmarApp('Trocar para '+dayLabel(remarcarDia,hoje)+' às '+h+'?').then(function(ok){
+      confirmarApp('Trocar para '+dayLabel(remarcarDia,hoje)+' às '+h+'?','Trocar').then(function(ok){
         if(!ok) return;
         db.collection(COL_AG).doc(a.id).update({data:remarcarDia,hora:h}).then(function(){
           document.getElementById('modalRemarcar').style.display='none';
@@ -2011,10 +2011,10 @@ function carregarRemarcarHoras(){
   </div>
 </div>
 <script>
-function confirmarApp(texto){
+function confirmarApp(texto, rotuloSim){
   return new Promise(function(resolve){
     var m=document.getElementById('modalConfirmar');
-    document.getElementById('modalTexto').textContent=texto;
+    document.getElementById('modalTexto').textContent=texto; document.getElementById('modalSim').textContent=rotuloSim||'Confirmar';
     m.style.display='flex';
     document.getElementById('modalSim').onclick=function(){ m.style.display='none'; resolve(true); };
     document.getElementById('modalNao').onclick=function(){ m.style.display='none'; resolve(false); };
