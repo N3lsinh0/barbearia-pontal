@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797388325">
+<meta name="app-versao" content="1797388454">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -702,10 +702,17 @@ function renderCliente(){
   renderCartoesDias($("dias"), diasVisiveis, sel.dia,
     function(d){ autoAvancarDia = false; sel.dia = d; sel.hora = null; renderCliente(); carregarHorarios(); },
     false, estadosCliente);
+  var btnVoltar = document.createElement("button");
+  btnVoltar.textContent = "↩ voltar";
+  btnVoltar.style.gridColumn = "span 2"; btnVoltar.style.minHeight = "30px";
+  btnVoltar.disabled = inicioDias === 0;
+  btnVoltar.onclick = function(){ window._inicioDias = Math.max(0, inicioDias - 4); renderCliente(); };
+  $("dias").appendChild(btnVoltar);
   var btnMais = document.createElement("button");
-  btnMais.textContent = inicioDias + 4 < todosDias.length ? "+ mais dias" : "↩ voltar";
-  btnMais.style.gridColumn = "1 / -1"; btnMais.style.minHeight = "34px";
-  btnMais.onclick = function(){ window._inicioDias = inicioDias + 4 < todosDias.length ? inicioDias + 4 : 0; renderCliente(); };
+  btnMais.textContent = "+ mais dias";
+  btnMais.style.gridColumn = "span 2"; btnMais.style.minHeight = "30px";
+  btnMais.disabled = inicioDias + 4 >= todosDias.length;
+  btnMais.onclick = function(){ window._inicioDias = inicioDias + 4; renderCliente(); };
   $("dias").appendChild(btnMais);
   /* avaliação desativada por enquanto (volta com Play Store) */
 }
