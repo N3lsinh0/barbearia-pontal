@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797412407">
+<meta name="app-versao" content="1797412478">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -1843,7 +1843,7 @@ function verMeuAgendamento(){
   var hoje=dateKey(new Date());
   db.collection(COL_AG).where("telefone","==",c.whats).get().then(function(snap){
     var futuros=snap.docs.map(function(d){var x=d.data(); x.id=d.id; return x;}).filter(function(a){return a.status!=="cancelado" && a.data>=hoje;}).sort(function(x,y){return (x.data+x.hora)<(y.data+y.hora)?-1:1;});
-    if(!futuros.length){ el.innerHTML='<button type="button" class="mini ghost" style="color:var(--cream)" onclick="verMeuAgendamento()">✂ AGENDAMENTO ✂</button>'; return; }
+    if(!futuros.length){ el.innerHTML=''; return; }
     window._meusAgs=futuros; var a=futuros[0];
     window._meuAg=a; el.innerHTML='<button type="button" onclick="abrirRemarcar()" style="width:100%;min-height:30px;padding:5px;font-size:.82rem;font-family:Cinzel,Georgia,serif;letter-spacing:.14em">✂ AGENDAMENTO ✂</button>';
   }).catch(function(){});
