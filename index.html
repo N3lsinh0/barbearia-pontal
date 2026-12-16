@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797388587">
+<meta name="app-versao" content="1797388720">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -1969,9 +1969,9 @@ if (typeof document !== "undefined" && document.getElementById("servicos")){
   <div class="grid g4" id="remarcarDias" style="display:none;margin-top:10px"></div>
   <div class="grid g4" id="remarcarHoras" style="display:none;margin-top:10px"></div>
   <button id="btnConfirmarTroca" class="big" style="display:none;margin-top:14px" onclick="confirmarTroca()">Confirmar troca</button>
-  <div style="display:grid;grid-template-columns:1fr auto;gap:10px;margin-top:18px;align-items:center">
-    <button id="btnTrocarHorario" class="big" style="margin:0" onclick="mostrarTroca()">Trocar horário</button>
-    <button class="mini ghost" style="color:var(--bad);border-color:var(--bad)" onclick="cancelarMeuAgendamento()">Cancelar</button>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px">
+    <button id="btnTrocarHorario" style="min-height:46px;font-family:Cinzel,Georgia,serif;font-weight:700;letter-spacing:.06em" onclick="mostrarTroca()">Trocar horário</button>
+    <button style="min-height:46px;color:var(--bad);border-color:var(--bad);background:transparent;font-family:Cinzel,Georgia,serif;font-weight:700;letter-spacing:.06em" onclick="cancelarMeuAgendamento()">Cancelar</button>
   </div>
   <button class="big ghost" style="color:var(--cream);margin-top:10px" onclick="document.getElementById('modalRemarcar').style.display='none'">Voltar</button>
  </div>
