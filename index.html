@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797387582">
+<meta name="app-versao" content="1797387641">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -724,7 +724,6 @@ function carregarHorarios(){
   var el = $("horarios");
   if (!sel.barbeiro || !sel.dia){ el.innerHTML = '<p class="hint">Escolha o barbeiro e o dia.</p>'; return; }
   if (!db){ el.innerHTML = '<p class="hint">Sem conexão com o banco de dados.</p>'; return; }
-  el.innerHTML = '<p class="hint">Carregando horários…</p>';
   buscarOcupados(sel.barbeiro, sel.dia).then(function(r){
     var livres = freeSlots(sel.dia, r.ocupados, r.pausas);
     // se for hoje, esconde horários que já passaram
