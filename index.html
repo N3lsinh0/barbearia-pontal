@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797389054">
+<meta name="app-versao" content="1797389184">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -1963,9 +1963,9 @@ if (typeof document !== "undefined" && document.getElementById("servicos")){
 
 
 <div id="modalRemarcar" style="display:none;position:fixed;inset:0;z-index:130;background:rgba(4,8,20,.82);align-items:center;justify-content:center;padding:16px">
- <div style="background:linear-gradient(160deg,#162c5c,#0e2049);border:3px double rgba(240,222,184,.75);border-radius:10px;padding:18px;max-width:420px;width:100%;height:min(86vh,640px);max-height:90vh;overflow:auto;text-align:center;color:#f0deb8">
+ <div style="background:linear-gradient(160deg,#162c5c,#0e2049);border:3px double rgba(240,222,184,.75);border-radius:10px;padding:18px;max-width:420px;width:100%;height:min(86vh,640px);display:flex;flex-direction:column;max-height:90vh;overflow:auto;text-align:center;color:#f0deb8">
   <div style="font-family:Cinzel,Georgia,serif;letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px">✂ Agendamento ✂</div>
-  <div id="remarcarAtual" style="border:3px double rgba(240,222,184,.8);border-radius:10px;padding:14px;background:rgba(240,222,184,.08);margin:10px 0 18px;font-size:1.15rem;font-weight:700;line-height:1.5"></div>
+  <div id="remarcarAtual" style="border:3px double rgba(240,222,184,.8);border-radius:10px;padding:10px;background:rgba(240,222,184,.08);margin:8px 0 14px;font-size:.95rem;font-weight:400;line-height:1.5"></div>
   <div class="grid g4" id="remarcarDias" style="display:none;margin-top:10px"></div>
   <div class="grid g4" id="remarcarHoras" style="display:none;margin-top:10px"></div>
   <button id="btnConfirmarTroca" class="big" style="display:none;margin-top:14px" onclick="confirmarTroca()">Confirmar troca</button>
@@ -1973,7 +1973,7 @@ if (typeof document !== "undefined" && document.getElementById("servicos")){
     <button id="btnTrocarHorario" style="min-height:36px;padding:6px;font-size:.85rem;font-family:Cinzel,Georgia,serif;font-weight:700;letter-spacing:.06em" onclick="mostrarTroca()">Trocar horário</button>
     <button style="min-height:36px;padding:6px;font-size:.85rem;font-family:Cinzel,Georgia,serif;font-weight:700;letter-spacing:.06em" onclick="cancelarMeuAgendamento()">Cancelar</button>
   </div>
-  <button class="ghost" style="width:100%;min-height:32px;padding:5px;color:var(--cream);margin-top:10px" onclick="document.getElementById('modalRemarcar').style.display='none'">Voltar</button>
+  <button class="ghost" style="width:100%;min-height:32px;padding:5px;color:var(--cream);margin-top:auto" onclick="document.getElementById('modalRemarcar').style.display='none'">Voltar</button>
  </div>
 </div>
 <script>
