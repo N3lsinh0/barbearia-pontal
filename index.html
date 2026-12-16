@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797412908">
+<meta name="app-versao" content="1797412966">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -833,9 +833,9 @@ function aplicarVisibilidadeLogin(){
   var mk = $("menuCardCaixa");
   if (mk){
     var semMeu = !!(eu && bonecoDe() === eu);
-    mk.style.gridColumn = semMeu ? "1 / -1" : "";
-    mk.style.justifySelf = semMeu ? "center" : "";
-    mk.style.width = semMeu ? "calc(50% - 5px)" : "";
+    mk.style.gridColumn = "1 / -1";
+    mk.style.justifySelf = "center";
+    mk.style.width = "calc(50% - 5px)";
   }
   var t = $("btnTrava");
   if (t) t.textContent = "Travar botão dos barbeiros: " + (travaGeral ? "ligado" : "desligado");
