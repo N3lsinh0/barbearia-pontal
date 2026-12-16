@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797415338">
+<meta name="app-versao" content="1797415390">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -964,7 +964,7 @@ function trocarSenha(){
 }
 
 /* ===== Agenda do barbeiro ===== */
-function mostrarSecao(nome){
+function mostrarSecao(nome){ try{sessionStorage.setItem("barbearia_secao",nome||"");}catch(e){}
   var secs = { agenda:"secAgenda", marcar:"secMarcar", pausas:"secPausas", historico:"secHistorico", caixa:"secCaixa", meubotao:"secMeubotao" };
   Object.keys(secs).forEach(function(k){ $(secs[k]).classList.toggle("hidden", k !== nome); });
   $("menuBarbeiro").classList.toggle("hidden", !!nome);
@@ -978,7 +978,7 @@ function abrirAgenda(){
   $("saudacaoOla").textContent = "✂ Olá, " + eu + (ehMestre() ? " (admin)" : "") + " ✂";
   var _d = new Date();
   $("saudacaoData").textContent = DIAS_SEMANA[_d.getDay()] + ", " + pad(_d.getDate()) + "/" + pad(_d.getMonth()+1);
-  mostrarSecao(null);
+  var _sec=null; try{_sec=sessionStorage.getItem("barbearia_secao")||null;}catch(e){} mostrarSecao(_sec);
   $("adminFiltroWrap").classList.toggle("hidden", !ehMestre());
   $("manualBarbeiroWrap").classList.toggle("hidden", !ehMestre());
   $("pausaBarbeiroWrap").classList.toggle("hidden", !ehMestre());
