@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797389184">
+<meta name="app-versao" content="1797389217">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -1838,7 +1838,7 @@ function verMeuAgendamento(){
   db.collection(COL_AG).where("telefone","==",c.whats).get().then(function(snap){
     var futuros=snap.docs.map(function(d){var x=d.data(); x.id=d.id; return x;}).filter(function(a){return a.status!=="cancelado" && a.data>=hoje;}).sort(function(x,y){return (x.data+x.hora)<(y.data+y.hora)?-1:1;});
     if(!futuros.length){ el.innerHTML='<button type="button" class="mini ghost" style="color:var(--cream)" onclick="verMeuAgendamento()">Meu agendamento</button>'; return; }
-    var a=futuros[0];
+    window._meusAgs=futuros; var a=futuros[0];
     window._meuAg=a; el.innerHTML='<button type="button" onclick="abrirRemarcar()" style="width:100%;min-height:30px;padding:5px;font-size:.82rem;font-family:Cinzel,Georgia,serif;letter-spacing:.14em">✂ AGENDAMENTO ✂</button>';
   }).catch(function(){});
 }
@@ -1965,11 +1965,12 @@ if (typeof document !== "undefined" && document.getElementById("servicos")){
 <div id="modalRemarcar" style="display:none;position:fixed;inset:0;z-index:130;background:rgba(4,8,20,.82);align-items:center;justify-content:center;padding:16px">
  <div style="background:linear-gradient(160deg,#162c5c,#0e2049);border:3px double rgba(240,222,184,.75);border-radius:10px;padding:18px;max-width:420px;width:100%;height:min(86vh,640px);display:flex;flex-direction:column;max-height:90vh;overflow:auto;text-align:center;color:#f0deb8">
   <div style="font-family:Cinzel,Georgia,serif;letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px">✂ Agendamento ✂</div>
+  <div id="listaAgs"></div>
   <div id="remarcarAtual" style="border:3px double rgba(240,222,184,.8);border-radius:10px;padding:10px;background:rgba(240,222,184,.08);margin:8px 0 14px;font-size:.95rem;font-weight:400;line-height:1.5"></div>
   <div class="grid g4" id="remarcarDias" style="display:none;margin-top:10px"></div>
   <div class="grid g4" id="remarcarHoras" style="display:none;margin-top:10px"></div>
   <button id="btnConfirmarTroca" class="big" style="display:none;margin-top:14px" onclick="confirmarTroca()">Confirmar troca</button>
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px">
+  <div style="display:none">
     <button id="btnTrocarHorario" style="min-height:36px;padding:6px;font-size:.85rem;font-family:Cinzel,Georgia,serif;font-weight:700;letter-spacing:.06em" onclick="mostrarTroca()">Trocar horário</button>
     <button style="min-height:36px;padding:6px;font-size:.85rem;font-family:Cinzel,Georgia,serif;font-weight:700;letter-spacing:.06em" onclick="cancelarMeuAgendamento()">Cancelar</button>
   </div>
@@ -1978,6 +1979,7 @@ if (typeof document !== "undefined" && document.getElementById("servicos")){
 </div>
 <script>
 var remarcarDia=null;
+function selecionarAg(i){ window._meuAg=(window._meusAgs||[])[i]; remarcarDia=null; window._remarcarHora=null; }
 function mostrarTroca(){
   document.getElementById('btnTrocarHorario').style.display='none';
   document.getElementById('remarcarDias').style.display='grid';
@@ -1988,6 +1990,11 @@ function abrirRemarcar(manter){
   var a=window._meuAg; if(!a) return;
   document.getElementById('modalRemarcar').style.display='flex';
   if(!manter){document.getElementById('btnTrocarHorario').style.display='block';document.getElementById('remarcarDias').style.display='none';document.getElementById('remarcarHoras').style.display='none';document.getElementById('btnConfirmarTroca').style.display='none';window._remarcarHora=null;remarcarDia=null;}
+  var lista=document.getElementById('listaAgs');
+  lista.innerHTML=(window._meusAgs||[a]).map(function(x,i){
+    return '<div style="border:3px double rgba(240,222,184,.8);border-radius:10px;padding:10px;background:rgba(240,222,184,.08);margin:8px 0;font-size:.95rem;line-height:1.5">✂ '+dayLabel(x.data,dateKey(new Date()))+' às '+x.hora+'<br>com '+x.barbeiro+' · '+x.servico+'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button style="min-height:32px;padding:4px;font-size:.8rem" onclick="selecionarAg('+i+');mostrarTroca()">Trocar horário</button><button style="min-height:32px;padding:4px;font-size:.8rem" onclick="selecionarAg('+i+');cancelarMeuAgendamento()">Cancelar</button></div></div>';
+  }).join('');
+  document.getElementById('remarcarAtual').style.display='none';
   document.getElementById('remarcarAtual').innerHTML='✂ '+dayLabel(a.data,dateKey(new Date()))+' às '+a.hora+'<br>com '+a.barbeiro+' · '+a.servico;
   var dias=[], base=parseKey(a.data);
   for(var i=0;i<=3;i++){ var d=new Date(base); d.setDate(d.getDate()+i); var k=dateKey(d); if(!diaFechado(k)) dias.push(k); }
