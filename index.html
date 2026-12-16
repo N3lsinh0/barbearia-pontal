@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797385536">
+<meta name="app-versao" content="1797385561">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -1862,6 +1862,8 @@ function entrarCliente(){
   try { localStorage.setItem("barbearia_cliente", JSON.stringify({ nome: nome, whats: whats })); localStorage.removeItem("barbearia_entrada_pendente"); } catch(e){}
   aplicarClienteSalvo();
   $("viewEntrada").classList.add("hidden");
+  var carr = $("carregando");
+  if (carr){ carr.style.display = "flex"; setTimeout(function(){ carr.style.display = "none"; }, 4000); }
 }
 
 /* ===== Navegação ===== */
