@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797416269">
+<meta name="app-versao" content="1797416321">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -602,7 +602,7 @@ function estadoDiasCache(barbeiro){
 function invalidarEstadoDias(barbeiro){ delete _estadoDiasCache[barbeiro]; }
 var agendaCache = { ags: [], pausas: [] };
 var eu = null;               // barbeiro logado
-var agendaDia = null;
+var agendaDia = dateKey(new Date());
 var unsubAgenda = null, primeiraCarga = true;
 var histDia = null, caixaTipo = "Dia";
 var avalSel = { barbeiro: null, nota: 0 };
