@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797428999">
+<meta name="app-versao" content="1797429222">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -1177,7 +1177,8 @@ function renderManualDias(){
   renderCartoesDias($("manualDias"), todosDias.slice(inicio, inicio + 4), manual.dia,
     function(d){ manual.dia = d; manual.hora = null; renderManualDias(); carregarManualHorarios(); },
     false, estadosManual);
-
+  var bv=document.createElement("button"); bv.textContent="↩ voltar"; bv.style.gridColumn="span 2"; bv.disabled=inicio===0; bv.onclick=function(){window._inicioDiasManual=Math.max(0,inicio-1);renderManualDias();}; $("manualDias").appendChild(bv);
+  var bm=document.createElement("button"); bm.textContent="+ mais dias"; bm.style.gridColumn="span 2"; bm.disabled=inicio+4>=todosDias.length; bm.onclick=function(){window._inicioDiasManual=inicio+1;renderManualDias();}; $("manualDias").appendChild(bm);
 }
 function carregarManualHorarios(){
   var el = $("manualHorarios");
