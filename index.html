@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797426785">
+<meta name="app-versao" content="1797426843">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -131,7 +131,7 @@
   #viewAgenda .grid button{min-height:40px;padding:8px 4px}
   #viewAgenda label{margin:8px 0 4px;font-size:.88rem}
   #carregando{position:fixed;inset:0;z-index:200;background:radial-gradient(ellipse at 50% -10%,#24365e 0%,transparent 55%),linear-gradient(180deg,#14244a,#101d38 60%,#0b1529);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;opacity:1}
-  #carregando img{width:120px;height:120px;object-fit:contain}
+  #carregando img{width:120px;height:120px;object-fit:contain;border-radius:50%} #logoPontal{border-radius:50%} .logoLogin img{border-radius:50%}
   @keyframes carregandoEntra{from{opacity:0}to{opacity:1}}
   #carregando .txt{font-family:Cinzel,Georgia,serif;letter-spacing:.22em;text-transform:uppercase;color:var(--cream);font-size:.9rem}
   #carregando .poste{width:220px;height:18px;border:2px solid var(--cream2);border-radius:10px;overflow:hidden;background:#0b1529;box-shadow:inset 0 2px 6px rgba(0,0,0,.6),0 4px 14px rgba(0,0,0,.45)} #carregando .poste i{display:block;height:100%;width:0;background:repeating-linear-gradient(45deg,#f6e7c4 0 16px,#8a2f2f 16px 32px,#162c5c 32px 48px);background-size:68px 100%;animation:posteEnche 4s linear forwards,posteGira 1s linear infinite}
@@ -160,11 +160,11 @@ html,body{height:100%;overflow:hidden;background:#0b1529}
 </style>
 </head>
 <body>
-<div id="carregando"><img src="logo.png?v=9" alt="Barbearia Pontal"><div class="txt">✂ Carregando ✂</div><div class="poste"><i></i></div></div>
+<div id="carregando"><img src="logo.png?v=10" alt="Barbearia Pontal"><div class="txt">✂ Carregando ✂</div><div class="poste"><i></i></div></div>
 <header style="position:relative">
   <button id="tabBarbeiro" title="Login do barbeiro" aria-label="Login do barbeiro" onclick="clicarBoneco()" style="display:none;position:absolute;top:2px;right:2px;width:38px;height:38px;min-height:38px;padding:0;border-radius:50%;font-size:19px;line-height:1"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg></button>
   <button style="position:absolute;left:2px;top:2px;width:38px;height:38px;min-height:38px;border-radius:50%;padding:0" onclick="location.reload()">↻</button>
-  <img id="logoPontal" src="logo.png?v=9" alt="Barbearia Pontal" onclick="toqueSecreto()">
+  <img id="logoPontal" src="logo.png?v=10" alt="Barbearia Pontal" onclick="toqueSecreto()">
   <h1>BARBEARIA PONTAL</h1>
   <p class="sub">Segunda a sábado · 9h30 às 20h<br>Segunda até 17h · Dom. e feriado fechado</p>
 </header>
@@ -173,7 +173,7 @@ html,body{height:100%;overflow:hidden;background:#0b1529}
 <!-- ENTRADA DO CLIENTE -->
 <div id="viewEntrada" class="hidden">
   <div class="cartao">
-    <img src="logo.png?v=9" alt="Barbearia Pontal" onclick="toqueSecreto()">
+    <img src="logo.png?v=10" alt="Barbearia Pontal" onclick="toqueSecreto()">
     <h2>Bem-vindo</h2>
     <p class="bemvindo">✂ Barbearia Pontal ✂<br>Seu nome e WhatsApp pra agendar rapidinho.</p>
     <label for="entradaNome">Seu nome</label>
