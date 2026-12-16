@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797415235">
+<meta name="app-versao" content="1797415338">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -969,6 +969,7 @@ function mostrarSecao(nome){
   Object.keys(secs).forEach(function(k){ $(secs[k]).classList.toggle("hidden", k !== nome); });
   $("menuBarbeiro").classList.toggle("hidden", !!nome);
   $("proximoWrap").classList.toggle("hidden", !!nome);
+  document.documentElement.style.overflow = nome ? "auto" : "hidden"; document.body.style.overflow = nome ? "auto" : "hidden";
   window.scrollTo(0,0);
 }
 function abrirAgenda(){
