@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797528307">
+<meta name="app-versao" content="1797528343">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -179,7 +179,9 @@ html,body{height:100%;overflow:hidden;background:#0b1529}
     <label for="entradaNome">Seu nome</label>
     <input id="entradaNome" type="text" placeholder="Seu nome" autocomplete="name" onkeydown="if(event.key==='Enter')document.getElementById('entradaWhats').focus()">
     <label for="entradaWhats">Seu WhatsApp</label>
-    <input id="entradaWhats" type="tel" inputmode="numeric" placeholder="(12) 99999-9999" autocomplete="tel" oninput="mascaraWhats(this)" onkeydown="if(event.key==='Enter')entrarCliente()">
+    <input id="entradaWhats" type="tel" inputmode="numeric" placeholder="(12) 99999-9999" autocomplete="tel" oninput="mascaraWhats(this);verificarCadastroEntrada()" onkeydown="if(event.key==='Enter')document.getElementById('entradaSenha').focus()">
+    <label for="entradaSenha" id="entradaSenhaLabel">Crie sua senha (6 a 10 números)</label>
+    <input id="entradaSenha" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="10" placeholder="Só números" autocomplete="current-password" oninput="this.value=this.value.replace(/\D/g,'').slice(0,10)" onkeydown="if(event.key==='Enter')entrarCliente()">
     <div id="entradaErro"></div>
     <button class="big" id="btnEntrarCliente" onclick="entrarCliente()">Entrar</button>
   </div>
@@ -2056,28 +2058,94 @@ function mostrarEntrada(){ var b=document.getElementById("bonecoUsuario"); if(b)
   if (presoNaArea()){ $("viewEntrada").classList.add("hidden"); return; }
   var c = clienteSalvo();
   if (c){ $("entradaNome").value = c.nome; $("entradaWhats").value = c.whats; }
+  $("entradaSenha").value = "";
   $("entradaErro").style.display = "none";
+  verificarCadastroEntrada();
   $("viewEntrada").classList.remove("hidden");
 }
 function trocarDados(){
   try { localStorage.setItem("barbearia_entrada_pendente", "1"); } catch(e){}
   mostrarEntrada();
 }
+/* Senha do cliente: só números, 6 a 10 dígitos, guardada como
+   hash SHA-256 (sal = telefone) em barbearia_config/clienteSenhas.
+   Sem backend isso é uma trava de uso, não segurança forte: quem
+   lê o banco vê os hashes e senha numérica curta é quebrável.
+   Marcação manual do barbeiro nunca cria/altera senha nem nome. */
+function hashSenhaCliente(dig, senha){
+  var texto = "barbearia-pontal|" + dig + "|" + senha;
+  if (window.crypto && crypto.subtle && crypto.subtle.digest){
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto)).then(function(buf){
+      return Array.prototype.map.call(new Uint8Array(buf), function(b){ return ("0" + b.toString(16)).slice(-2); }).join("");
+    });
+  }
+  var h = 0; for (var i = 0; i < texto.length; i++){ h = ((h << 5) - h + texto.charCodeAt(i)) | 0; }
+  return Promise.resolve("simples" + h);
+}
+var _entradaTimer = null, _entradaTemSenha = false, _entradaNomeCadastro = "";
+function verificarCadastroEntrada(){
+  clearTimeout(_entradaTimer);
+  _entradaTimer = setTimeout(function(){
+    var dig = digitosTelefone($("entradaWhats").value);
+    if (!db || dig.length < 12){ _entradaTemSenha = false; _entradaNomeCadastro = ""; $("entradaSenhaLabel").textContent = "Crie sua senha (6 a 10 números)"; return; }
+    Promise.all([
+      db.collection(COL_CFG).doc("clienteSenhas").get(),
+      db.collection(COL_CFG).doc("clientes").get()
+    ]).then(function(docs){
+      if (digitosTelefone($("entradaWhats").value) !== dig) return;
+      _entradaTemSenha = !!(docs[0].exists && docs[0].data()[dig]);
+      _entradaNomeCadastro = (docs[1].exists && docs[1].data()[dig]) || "";
+      $("entradaSenhaLabel").textContent = _entradaTemSenha ? "Sua senha" : "Crie sua senha (6 a 10 números)";
+      if (_entradaNomeCadastro) $("entradaNome").value = _entradaNomeCadastro;
+    }).catch(function(){});
+  }, 500);
+}
 function entrarCliente(){
   var nome = $("entradaNome").value.trim();
   var whats = $("entradaWhats").value.trim();
-  var dig = whats.replace(/\D/g,"");
-  if (dig.length > 11 && dig.indexOf("55") === 0) dig = dig.slice(2);
+  var senha = $("entradaSenha").value.trim();
+  var digLocal = whats.replace(/\D/g,"");
+  if (digLocal.length > 11 && digLocal.indexOf("55") === 0) digLocal = digLocal.slice(2);
   var erro = $("entradaErro");
-  if (nome.length < 2){ erro.textContent = "Digite seu nome."; erro.style.display = "block"; levarAte("entradaNome"); return; }
-  if (dig.length < 10 || dig.length > 11){ erro.textContent = "Digite seu WhatsApp com DDD, ex.: (12) 99999-9999."; erro.style.display = "block"; levarAte("entradaWhats"); return; }
-  mascaraWhats($("entradaWhats")); whats = $("entradaWhats").value.trim();
-  try { localStorage.setItem("barbearia_cliente", JSON.stringify({ nome: nome, whats: whats })); localStorage.removeItem("barbearia_entrada_pendente"); } catch(e){}
-  registrarCliente(nome, whats);
-  aplicarClienteSalvo();
-  assinarPushCliente(whats);
-  $("viewEntrada").classList.add("hidden");
-  var b=document.getElementById("bonecoUsuario"); if(b) b.style.display="block";
+  function falhar(texto, campo){ erro.textContent = texto; erro.style.display = "block"; levarAte(campo); }
+  if (digLocal.length < 10 || digLocal.length > 11){ falhar("Digite seu WhatsApp com DDD, ex.: (12) 99999-9999.", "entradaWhats"); return; }
+  if (!/^\d{6,10}$/.test(senha)){ falhar("Senha só números, de 6 a 10 dígitos.", "entradaSenha"); return; }
+  if (!db){ falhar("Sem conexão agora. Tenta de novo em instantes.", "entradaWhats"); return; }
+  var dig = digitosTelefone(whats);
+  var btn = $("btnEntrarCliente"); btn.disabled = true;
+  Promise.all([
+    db.collection(COL_CFG).doc("clienteSenhas").get(),
+    db.collection(COL_CFG).doc("clientes").get(),
+    hashSenhaCliente(dig, senha)
+  ]).then(function(r){
+    var hashSalvo = r[0].exists ? r[0].data()[dig] : null;
+    var nomeCadastro = (r[1].exists && r[1].data()[dig]) || "";
+    if (hashSalvo){
+      if (hashSalvo !== r[2]){ btn.disabled = false; falhar("Senha não confere pra esse WhatsApp.", "entradaSenha"); return; }
+      nome = nomeCadastro || nome;
+      if (nome.length < 2){ btn.disabled = false; falhar("Digite seu nome.", "entradaNome"); return; }
+    } else {
+      nome = nomeCadastro || nome;
+      if (nome.length < 2){ btn.disabled = false; falhar("Digite seu nome.", "entradaNome"); return; }
+      var dados = {}; dados[dig] = r[2];
+      return db.collection(COL_CFG).doc("clienteSenhas").set(dados, { merge: true }).then(function(){ concluirEntrada(nome, whats); });
+    }
+    concluirEntrada(nome, whats);
+  }).catch(function(){
+    btn.disabled = false;
+    falhar("Não consegui conferir agora. Tenta de novo.", "entradaWhats");
+  });
+  function concluirEntrada(nomeFinal, whatsFinal){
+    mascaraWhats($("entradaWhats")); whatsFinal = $("entradaWhats").value.trim();
+    try { localStorage.setItem("barbearia_cliente", JSON.stringify({ nome: nomeFinal, whats: whatsFinal })); localStorage.removeItem("barbearia_entrada_pendente"); } catch(e){}
+    registrarCliente(nomeFinal, whatsFinal);
+    aplicarClienteSalvo();
+    assinarPushCliente(whatsFinal);
+    $("entradaSenha").value = "";
+    btn.disabled = false;
+    $("viewEntrada").classList.add("hidden");
+    var b=document.getElementById("bonecoUsuario"); if(b) b.style.display="block";
+  }
 }
 
 /* ===== Navegação ===== */
