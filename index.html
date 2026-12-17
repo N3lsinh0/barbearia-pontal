@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797528400">
+<meta name="app-versao" content="1797528609">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -934,7 +934,7 @@ function loginBarbeiro(){
     abrirAgenda();
   });
 }
-function deslogarCliente(){ if(eu){ document.getElementById('modalSenha').style.display='block'; confirmarApp(eu,'Sair').then(function(ok){ if(ok) deslogar(); }); return; } var c=clienteSalvo(); confirmarApp(c?(c.nome+' · '+c.whats):'Quer sair?','Sair').then(function(ok){ if(!ok) return; if(c) removerPushCliente(c.whats); mostrarEntrada(); }); }
+function deslogarCliente(){ if(eu){ confirmarApp(eu,'Sair',true).then(function(ok){ if(ok) deslogar(); }); return; } var c=clienteSalvo(); confirmarApp(c?(c.nome+' · '+c.whats):'Quer sair?','Sair',!!c).then(function(ok){ if(!ok) return; if(c) removerPushCliente(c.whats); mostrarEntrada(); }); }
 function removerPush(quem){ if(!quem||!db||!("serviceWorker" in navigator)) return; navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription()}).then(function(sub){ if(!sub) return; var ref=db.collection(COL_CFG).doc("push"); ref.get().then(function(doc){ var lista=[]; try{lista=JSON.parse((doc.exists&&doc.data()[quem])||"[]")}catch(e){} lista=lista.filter(function(x){return x.endpoint!==sub.endpoint}); var d={}; d[quem]=JSON.stringify(lista); ref.set(d,{merge:true}); }); }).catch(function(){}); }
 function removerPushCliente(tel){ var campo=digitosTelefone(tel); if(!campo||!db||!("serviceWorker" in navigator)) return; navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription()}).then(function(sub){ if(!sub) return; var ref=db.collection(COL_CFG).doc("pushCliente"); ref.get().then(function(doc){ var lista=[]; try{lista=JSON.parse((doc.exists&&doc.data()[campo])||"[]")}catch(e){} lista=lista.filter(function(x){return x.endpoint!==sub.endpoint}); var d={}; d[campo]=JSON.stringify(lista); ref.set(d,{merge:true}); }); }).catch(function(){}); }
 function deslogar(){ removerPush(eu);
@@ -2325,11 +2325,33 @@ function carregarRemarcarHoras(){
   </div>
 </div>
 <script>
-function mudarSenha(){ document.getElementById('modalSenhaPop').style.display='flex'; }
+function mudarSenha(){
+  document.getElementById('modalConfirmar').style.display='none';
+  if(eu){ document.getElementById('senhaAtual').value=''; document.getElementById('senhaNova').value=''; document.getElementById('modalSenhaPop').style.display='flex'; return; }
+  document.getElementById('senhaAtualCliente').value=''; document.getElementById('senhaNovaCliente').value='';
+  document.getElementById('modalSenhaClientePop').style.display='flex';
+}
+function confirmarSenhaCliente(){
+  var c=clienteSalvo(); if(!c||!db){ msg("Sem conexão agora. Tenta de novo.",false); return; }
+  var a=document.getElementById('senhaAtualCliente').value.trim();
+  var n=document.getElementById('senhaNovaCliente').value.trim();
+  if(!/^\d{6}$/.test(n)){ msg("Senha nova: apenas seis dígitos.",false); return; }
+  var dig=digitosTelefone(c.whats);
+  Promise.all([db.collection(COL_CFG).doc("clienteSenhas").get(), hashSenhaCliente(dig,a), hashSenhaCliente(dig,n)]).then(function(r){
+    var salvo=r[0].exists?r[0].data()[dig]:null;
+    if(salvo && salvo!==r[1]){ msg("Senha atual errada.",false); return; }
+    var dados={}; dados[dig]=r[2];
+    return db.collection(COL_CFG).doc("clienteSenhas").set(dados,{merge:true}).then(function(){
+      document.getElementById('modalSenhaClientePop').style.display='none';
+      msg(salvo?"Senha mudada.":"Senha criada.",true);
+    });
+  }).catch(function(){ msg("Não consegui mudar agora. Tenta de novo.",false); });
+}
 function confirmarSenha(){ var a=document.getElementById('senhaAtual').value, n=document.getElementById('senhaNova').value; senhaEsperada(eu).then(function(e){ if(n.length<6){document.getElementById('senhaNova').value='';document.getElementById('senhaNova').placeholder='Pelo menos 6 dígitos';return;} if(a!==e){msg("Senha atual errada.",false);return;} db.collection("barbearia_config").doc("senhas").set({[eu]:n},{merge:true}).then(function(){document.getElementById('modalSenhaPop').style.display='none';msg("Senha mudada.",true);}); }); }
-function confirmarApp(texto, rotuloSim){
+function confirmarApp(texto, rotuloSim, mostrarSenha){
   return new Promise(function(resolve){
     var m=document.getElementById('modalConfirmar');
+    document.getElementById('modalSenha').style.display=mostrarSenha?'block':'none';
     document.getElementById('modalTexto').textContent=texto; document.getElementById('modalSim').textContent=rotuloSim||'Confirmar';
     m.style.display='flex';
     document.getElementById('modalSim').onclick=function(){ m.style.display='none'; resolve(true); };
@@ -2448,5 +2470,5 @@ function notificarCelular(titulo, texto, destino){
   }
 })();
 </script>
-<div id="modalSenhaPop" style="display:none;position:fixed;inset:0;z-index:170;background:rgba(4,8,20,.78);align-items:center;justify-content:center;padding:20px"><div style="background:linear-gradient(160deg,#162c5c,#0e2049);border:3px double rgba(240,222,184,.75);border-radius:8px;padding:22px;max-width:360px;width:100%;text-align:center;color:#f0deb8"><div style="font-family:Cinzel,Georgia,serif;letter-spacing:.14em;text-transform:uppercase;margin-bottom:12px">Mudar senha</div><input id="senhaAtual" type="password" placeholder="Senha atual" style="width:100%;margin-bottom:10px"><input id="senhaNova" type="password" placeholder="Senha nova" style="width:100%;margin-bottom:14px"><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button onclick="document.getElementById('modalSenhaPop').style.display='none'">Cancelar</button><button class="sel" onclick="confirmarSenha()">Confirmar</button></div></div></div><div id="modalNotif" style="display:none;position:fixed;inset:0;z-index:180;background:rgba(4,8,20,.78);align-items:center;justify-content:center;padding:20px"><div style="background:linear-gradient(160deg,#162c5c,#0e2049);border:3px double rgba(240,222,184,.75);border-radius:8px;padding:22px;max-width:360px;width:100%;color:#f0deb8"><div style="text-align:center;font-family:Cinzel,Georgia,serif;letter-spacing:.14em">Notificações</div><div id="notifLista" style="margin:14px 0"></div><button style="width:100%;min-height:28px;padding:2px 8px" onclick="document.getElementById('modalNotif').style.display='none'">Fechar</button></div></div></body>
+<div id="modalSenhaPop" style="display:none;position:fixed;inset:0;z-index:170;background:rgba(4,8,20,.78);align-items:center;justify-content:center;padding:20px"><div style="background:linear-gradient(160deg,#162c5c,#0e2049);border:3px double rgba(240,222,184,.75);border-radius:8px;padding:22px;max-width:360px;width:100%;text-align:center;color:#f0deb8"><div style="font-family:Cinzel,Georgia,serif;letter-spacing:.14em;text-transform:uppercase;margin-bottom:12px">Mudar senha</div><input id="senhaAtual" type="password" placeholder="Senha atual" style="width:100%;margin-bottom:10px"><input id="senhaNova" type="password" placeholder="Senha nova" style="width:100%;margin-bottom:14px"><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button onclick="document.getElementById('modalSenhaPop').style.display='none'">Cancelar</button><button class="sel" onclick="confirmarSenha()">Confirmar</button></div></div></div><div id="modalSenhaClientePop" style="display:none;position:fixed;inset:0;z-index:170;background:rgba(4,8,20,.78);align-items:center;justify-content:center;padding:20px"><div style="background:linear-gradient(160deg,#162c5c,#0e2049);border:3px double rgba(240,222,184,.75);border-radius:8px;padding:22px;max-width:360px;width:100%;text-align:center;color:#f0deb8"><div style="font-family:Cinzel,Georgia,serif;letter-spacing:.14em;text-transform:uppercase;margin-bottom:8px">Mudar senha</div><p style="margin:0 0 14px">Realmente quer mudar sua senha?</p><input id="senhaAtualCliente" type="password" inputmode="numeric" maxlength="6" placeholder="Senha atual" style="width:100%;margin-bottom:10px" oninput="this.value=this.value.replace(/\D/g,'').slice(0,6)"><input id="senhaNovaCliente" type="password" inputmode="numeric" maxlength="6" placeholder="Senha nova" style="width:100%;margin-bottom:6px" oninput="this.value=this.value.replace(/\D/g,'').slice(0,6)"><div style="font-size:.8rem;opacity:.85;margin-bottom:14px">apenas seis dígitos</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button onclick="document.getElementById('modalSenhaClientePop').style.display='none'">Cancelar</button><button class="sel" onclick="confirmarSenhaCliente()">Confirmar</button></div></div></div><div id="modalNotif" style="display:none;position:fixed;inset:0;z-index:180;background:rgba(4,8,20,.78);align-items:center;justify-content:center;padding:20px"><div style="background:linear-gradient(160deg,#162c5c,#0e2049);border:3px double rgba(240,222,184,.75);border-radius:8px;padding:22px;max-width:360px;width:100%;color:#f0deb8"><div style="text-align:center;font-family:Cinzel,Georgia,serif;letter-spacing:.14em">Notificações</div><div id="notifLista" style="margin:14px 0"></div><button style="width:100%;min-height:28px;padding:2px 8px" onclick="document.getElementById('modalNotif').style.display='none'">Fechar</button></div></div></body>
 </html>
