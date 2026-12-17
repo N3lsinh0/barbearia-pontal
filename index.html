@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1897531574">
+<meta name="app-versao" content="1897531575">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -770,6 +770,10 @@ function carregarHorarios(){
       return;
     }
     autoAvancarDia = false;
+    if (sel.hora && livres.indexOf(sel.hora) === -1) sel.hora = null;
+    var chaveHorarios = sel.barbeiro + "|" + sel.dia + "|" + livres.join(",") + "|" + (sel.hora || "");
+    if (el.dataset.chave === chaveHorarios) return;
+    el.dataset.chave = chaveHorarios;
     botoes(el, livres, sel.hora, function(h){ sel.hora = h; carregarHorarios(); });
   }).catch(function(e){ el.innerHTML = ""; erroFirestore(e); });
 }
@@ -1285,7 +1289,7 @@ function agendarManual(){
 /* ===== Pausas / folga: barbeiro escolhe o dia e abre ou fecha ===== */
 function alvoPausa(){ return ehMestre() ? pausaBarbeiro : eu; }
 function atualizarBadge(){ if(!db||!eu) return; db.collection(COL_PA).where("tipo","==","avisoFolga").get().then(function(snap){ var n=0; snap.docs.forEach(function(d){ var o=d.data(); if(o.barbeiro!==eu && !localStorage.getItem("notif_"+o.data+"_"+o.barbeiro)) n++; }); db.collection(COL_AG).where("barbeiro","==",eu).get().then(function(s2){ var visto=+localStorage.getItem("notifVisto")||0; s2.docs.forEach(function(d){ var a=d.data(); var t=a.criadoEm&&a.criadoEm.seconds?a.criadoEm.seconds*1000:0; if(t>visto && a.status!=="cancelado" && a.origem!=="manual") n++; }); document.querySelectorAll(".notifBadge").forEach(function(b){ b.textContent=n; b.style.display=n?"inline":"none"; }); }); }); }
-setInterval(function(){atualizarBadge(); if(eu){carregarAgenda();renderAgenda();}},15000); document.addEventListener("visibilitychange",function(){ if(!document.hidden && eu){ document.body.style.transition="opacity .15s";document.body.style.opacity=".55";setTimeout(function(){document.body.style.opacity="1"},160); if(!unsubAgenda){primeiraCarga=true;ouvirNovos();} atualizarBadge();carregarAgenda();renderAgenda();} });
+setInterval(function(){atualizarBadge(); if(eu){carregarAgenda();renderAgenda();}},5000); document.addEventListener("visibilitychange",function(){ if(!document.hidden && eu){ if(!unsubAgenda){primeiraCarga=true;ouvirNovos();} atualizarBadge();carregarAgenda();renderAgenda();} });
 function confirmarNotif(btn,data,barb){ localStorage.setItem("notif_"+data+"_"+barb,"1"); pausaDia=data; definirDiaBarbeiro(false, true); document.getElementById("modalNotif").style.display="none"; msg("Alteração confirmada: "+data,true); atualizarBadge(); }
 function cancelarNotif(btn,data,barb){ localStorage.setItem("notif_"+data+"_"+barb,"1"); btn.parentNode.parentNode.remove(); atualizarBadge(); }
 function abrirNotificacoes(){ window._vistoAnt=+localStorage.getItem("notifVisto")||Date.now(); localStorage.setItem("notifVisto",Date.now()); setTimeout(atualizarBadge,500); document.getElementById("modalNotif").style.display="flex"; var el=document.getElementById("notifLista"); el.innerHTML="Carregando..."; db.collection(COL_AG).where("barbeiro","==",eu).get().then(function(s2){ s2.docs.forEach(function(d){ var a=d.data(); var t=a.criadoEm&&a.criadoEm.seconds?a.criadoEm.seconds*1000:0; if(a.status==="cancelado"||a.data<dateKey(new Date())||t<=(window._vistoAnt||0)) return; var div=document.createElement("div"); div.className="card"; div.style.padding="3px 8px"; div.onclick=function(){this.remove()}; div.textContent=a.cliente+" agendou "+dayLabel(a.data,dateKey(new Date()))+" às "+a.hora; el.appendChild(div); }); }); db.collection(COL_PA).where("tipo","==","avisoFolga").get().then(function(snap){ el.innerHTML=el.innerHTML; snap.docs.forEach(function(d){ var o=d.data(); if(o.barbeiro===eu||localStorage.getItem("notif_"+o.data+"_"+o.barbeiro)) return; var div=document.createElement("div"); div.className="card"; div.style.flexDirection="column"; div.style.padding="3px 8px"; div.innerHTML="<div>"+o.barbeiro+" não vai atender "+dayLabel(o.data,dateKey(new Date()))+". Você também?</div><div style='display:flex;gap:8px;margin-top:8px'><button class='mini' style='min-height:28px;padding:2px 8px' onclick=\"cancelarNotif(this,'"+o.data+"','"+o.barbeiro+"')\">Cancelar</button><button class='mini sel' style='min-height:28px;padding:2px 8px' onclick=\"confirmarNotif(this,'"+o.data+"','"+o.barbeiro+"')\">Confirmar</button></div>"; el.appendChild(div); }); if(!el.children.length) el.textContent="Nenhuma notificação."; }); }
@@ -2210,7 +2214,7 @@ if (typeof document !== "undefined" && document.getElementById("servicos")){
   }
   verificarLembretes();
   setInterval(verificarLembretes, 60000);
-  setInterval(function(){ if (!$("viewCliente").classList.contains("hidden")) carregarHorarios(); if (!$("viewBarbeiro").classList.contains("hidden")) carregarAgenda(); }, 15000);
+  setInterval(function(){ if (!$("viewCliente").classList.contains("hidden")) carregarHorarios(); if (!$("viewBarbeiro").classList.contains("hidden")) carregarAgenda(); }, 5000);
 }
 </script>
 
