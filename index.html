@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797523611">
+<meta name="app-versao" content="1797523689">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -1439,7 +1439,7 @@ function ouvirNovos(){
         else texto = a.cliente + " agendou " + dayLabel(a.data, dateKey(new Date())) + " às " + a.hora;
         var destino = { tipo: "barbeiro", data: a.data, hora: a.hora,
                         barbeiro: a.barbeiro, servico: a.servico, cliente: a.cliente };
-        var b = $("banner"); b.textContent = "🔔 " + texto; b.className = "banner show";
+        var b = $("banner"); b.textContent = "🔔 " + texto;
         b.style.cursor = "pointer";
         b.onclick = function(){ b.className = "banner"; abrirDestinoNotificacao(destino); };
         setTimeout(function(){ b.className = "banner"; }, 15000);
@@ -2128,7 +2128,7 @@ function notificarCelular(titulo, texto, destino){
     }
     if ('serviceWorker' in navigator)
       return navigator.serviceWorker.ready.then(function(reg){
-        return reg.showNotification(titulo,{body:texto,icon:'icon-notif.png',badge:'icon-notif.png',
+        return reg.showNotification(titulo,{body:texto,icon:'logo.png',badge:'icon-notif.png',
           vibrate:[200,100,200], data:{ destino:destino || null, url:urlDestino }});
       }).then(function(){return true;}).catch(semSW);
     return semSW();
