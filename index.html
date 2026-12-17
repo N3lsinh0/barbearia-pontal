@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797527792">
+<meta name="app-versao" content="1797528173">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -792,7 +792,7 @@ function agendarCliente(){
   var dadosAg = { barbeiro: sel.barbeiro, servico: sel.servico, data: sel.dia, hora: sel.hora, cliente: nome, telefone: tel, origem: "cliente" };
   criarAgendamento(dadosAg)
     .then(function(){
-      salvarLembrete(dadosAg);
+      salvarLembrete(dadosAg); registrarCliente(nome, tel);
       $("agendadoTexto").innerHTML = "<b>" + nome + "</b><br>" + sel.servico + " com <b>" + sel.barbeiro + "</b><br>" + dayLabel(sel.dia, dateKey(new Date())) + " às <b>" + sel.hora + "</b>";
       $("modalAgendado").style.display = "flex";
       sel.hora = null; aplicarClienteSalvo(); renderCliente(); carregarHorarios(); verMeuAgendamento();
@@ -1200,6 +1200,69 @@ function carregarManualHorarios(){
         : '<p class="hint">Nenhum horário livre nesse dia.</p>';
   }).catch(erroFirestore);
 }
+/* Registro de clientes: nome por WhatsApp (dígitos) em
+   barbearia_config/clientes, pra marcação manual preencher o nome
+   só pelo número. Não aparece pra cliente na tela. */
+var _clienteRegistrado = "";
+function registrarCliente(nome, tel){
+  var dig = digitosTelefone(tel);
+  nome = String(nome || "").trim();
+  if (!db || !nome || dig.length < 12) return;
+  var chave = dig + "|" + nome;
+  if (_clienteRegistrado === chave) return;
+  _clienteRegistrado = chave;
+  var dados = {}; dados[dig] = nome;
+  db.collection(COL_CFG).doc("clientes").set(dados, { merge: true }).catch(function(){});
+}
+/* Marcação manual: digitou o WhatsApp completo, busca o nome
+   cadastrado (registro; senão agendamento anterior com o número)
+   e preenche. Nome digitado à mão pelo barbeiro não é apagado;
+   trocou o número, busca de novo. */
+var _buscaNomeTimer = null, _nomeAuto = "", _nomeManual = false, _ultimoTelBuscado = "";
+function variantesTelefone(dig){
+  var sem = dig.slice(2);
+  var masc = "(" + sem.slice(0,2) + ") " + sem.slice(2, sem.length-4) + "-" + sem.slice(-4);
+  return [masc, dig, sem, "+" + dig];
+}
+function aplicarNomeBuscado(dig, nome){
+  if (digitosTelefone($("manualTelefone").value) !== dig || _nomeManual) return;
+  if (nome){ $("manualNome").value = nome; _nomeAuto = nome; }
+  else if ($("manualNome").value === _nomeAuto){ $("manualNome").value = ""; _nomeAuto = ""; }
+}
+function buscarNomePorWhats(){
+  if (!db) return;
+  var dig = digitosTelefone($("manualTelefone").value);
+  if (dig.length < 12) return;
+  if (dig !== _ultimoTelBuscado) _nomeManual = false;
+  _ultimoTelBuscado = dig;
+  db.collection(COL_CFG).doc("clientes").get().then(function(doc){
+    var nome = doc.exists ? doc.data()[dig] : null;
+    if (nome){ aplicarNomeBuscado(dig, nome); return; }
+    return db.collection(COL_AG).where("telefone", "in", variantesTelefone(dig)).get()
+      .then(function(snap){
+        var ags = snap.docs.map(function(d){ return d.data(); })
+          .filter(function(a){ return a.cliente && digitosTelefone(a.telefone) === dig; })
+          .sort(function(x, y){
+            var tx = x.criadoEm && x.criadoEm.seconds ? x.criadoEm.seconds : 0;
+            var ty = y.criadoEm && y.criadoEm.seconds ? y.criadoEm.seconds : 0;
+            return ty - tx || ((y.data + y.hora) < (x.data + x.hora) ? -1 : 1);
+          });
+        aplicarNomeBuscado(dig, ags.length ? ags[0].cliente : null);
+      });
+  }).catch(function(){});
+}
+function ligarBuscaNomeManual(){
+  var tel = $("manualTelefone"), nome = $("manualNome");
+  if (!tel || !nome || tel._buscaNome) return;
+  tel._buscaNome = true;
+  tel.addEventListener("input", function(){
+    clearTimeout(_buscaNomeTimer);
+    _buscaNomeTimer = setTimeout(buscarNomePorWhats, 500);
+  });
+  nome.addEventListener("input", function(){
+    if (nome.value !== _nomeAuto) _nomeManual = true;
+  });
+}
 function agendarManual(){
   var nome = $("manualNome").value.trim();
   if (!nome){ return levarAte("manualNome", "marcar"); }
@@ -1207,7 +1270,7 @@ function agendarManual(){
   if (!manual.hora){ msg("Escolha o horário.", false); return levarAte("manualHorarios", "marcar"); }
   var diaMarcado = manual.dia, horaMarcada = manual.hora;
   criarAgendamento({ barbeiro: ehMestre() ? manual.barbeiro : eu, servico: manual.servico, data: diaMarcado, hora: horaMarcada, cliente: nome, telefone: $("manualTelefone").value.trim(), origem: "manual" })
-    .then(function(){ msg("Marcado: " + nome + " " + dayLabel(diaMarcado, dateKey(new Date())) + " às " + horaMarcada + (ehMestre() ? " com " + manual.barbeiro : "") + ".", true); $("manualNome").value = ""; $("manualTelefone").value = ""; manual.hora = null; carregarManualHorarios(); carregarAgenda(); })
+    .then(function(){ msg("Marcado: " + nome + " " + dayLabel(diaMarcado, dateKey(new Date())) + " às " + horaMarcada + (ehMestre() ? " com " + manual.barbeiro : "") + ".", true); $("manualNome").value = ""; $("manualTelefone").value = ""; _nomeAuto = ""; _nomeManual = false; _ultimoTelBuscado = ""; manual.hora = null; carregarManualHorarios(); carregarAgenda(); })
     .catch(function(e){
       if (e && e.code === "slot-ocupado"){ msg("Esse horário acabou de ser ocupado. Escolha outro.", false); carregarManualHorarios(); levarAte("manualHorarios", "marcar"); }
       else erroFirestore(e);
@@ -1961,6 +2024,7 @@ function verMeuAgendamento(){
 function aplicarClienteSalvo(){
   var c = clienteSalvo();
   if (!c) return false;
+  registrarCliente(c.nome, c.whats);
   $("nomeCliente").value = c.nome; $("telefoneCliente").value = c.whats;
   $("dadosTexto").textContent = "✂ " + c.nome + " · " + c.whats;
   return true;
@@ -1989,6 +2053,7 @@ function entrarCliente(){
   if (dig.length < 10 || dig.length > 11){ erro.textContent = "Digite seu WhatsApp com DDD, ex.: (12) 99999-9999."; erro.style.display = "block"; levarAte("entradaWhats"); return; }
   mascaraWhats($("entradaWhats")); whats = $("entradaWhats").value.trim();
   try { localStorage.setItem("barbearia_cliente", JSON.stringify({ nome: nome, whats: whats })); localStorage.removeItem("barbearia_entrada_pendente"); } catch(e){}
+  registrarCliente(nome, whats);
   aplicarClienteSalvo();
   $("viewEntrada").classList.add("hidden");
   var b=document.getElementById("bonecoUsuario"); if(b) b.style.display="block";
@@ -2015,7 +2080,7 @@ if (typeof document !== "undefined" && document.getElementById("servicos")){
     var restantes = slotsForDate(sel.dia).filter(function(h){ return toMin(h) > agoraMin; });
     if (!restantes.length && diasAbertos.length > 1) sel.dia = diasAbertos[1];
   }
-  renderCliente(); renderLogin(); carregarHorarios(); setTimeout(verMeuAgendamento,600); carregarVisibilidadeLogin(); carregarFeriados();
+  renderCliente(); renderLogin(); ligarBuscaNomeManual(); carregarHorarios(); setTimeout(verMeuAgendamento,600); carregarVisibilidadeLogin(); carregarFeriados();
   try {
     var salvo = localStorage.getItem("barbearia_logado");
     if (salvo && LOGIN_NOMES.indexOf(salvo) !== -1){ eu = salvo; loginSel = salvo; }
