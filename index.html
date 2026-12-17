@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1897531580">
+<meta name="app-versao" content="1897531581">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -2485,6 +2485,37 @@ function notificarCelular(titulo, texto, destino){
   }
   if (document.readyState === 'complete') buscarVersaoNova();
   else window.addEventListener('load', buscarVersaoNova);
+  /* restaura o que a pessoa tinha marcado antes de atualizar o sistema */
+  try {
+    var selSalvo = JSON.parse(sessionStorage.getItem('pontal_sel') || 'null');
+    if (selSalvo && typeof sel !== 'undefined'){
+      if (selSalvo.servico) sel.servico = selSalvo.servico;
+      if (selSalvo.barbeiro) sel.barbeiro = selSalvo.barbeiro;
+      if (selSalvo.dia) sel.dia = selSalvo.dia;
+      if (selSalvo.hora) sel.hora = selSalvo.hora;
+      sessionStorage.removeItem('pontal_sel');
+      if (typeof renderCliente === 'function') renderCliente();
+      if (typeof carregarHorarios === 'function') carregarHorarios();
+    }
+  } catch(e){}
+  /* de 3 em 3 segundos confere se saiu versão nova do sistema e atualiza sozinho */
+  setInterval(function(){
+    if (!window.fetch || document.hidden) return;
+    var atual = (document.querySelector('meta[name="app-versao"]') || {}).content || '';
+    fetch(location.pathname + '?checar=' + Date.now(), { cache: 'no-store' })
+      .then(function(r){ return r.text(); })
+      .then(function(txt){
+        var m = txt.match(/name="app-versao" content="(\d+)"/);
+        if (m && atual && m[1] !== atual){
+          try {
+            if (sessionStorage.getItem('pontal_versao_' + m[1])) return;
+            sessionStorage.setItem('pontal_versao_' + m[1], '1');
+            if (typeof sel !== 'undefined') sessionStorage.setItem('pontal_sel', JSON.stringify(sel));
+          } catch(e){}
+          location.replace(location.pathname + '?atualizado=' + m[1]);
+        }
+      }).catch(function(){});
+  }, 3000);
   setTimeout(esconder, 6000); /* nunca trava na tela */
 })();
 </script>
