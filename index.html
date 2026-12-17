@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797520624">
+<meta name="app-versao" content="1797520806">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -237,7 +237,7 @@ html,body{height:100%;overflow:hidden;background:#0b1529}
     <div id="proximoHorario"><p class="hint" style="text-align:center">Nenhum horário próximo hoje.</p></div>
   </div>
   <section id="secAgenda" class="hidden">
-  <div style="display:flex;justify-content:space-between"><button class="mini ghost" style="color:var(--cream)" onclick="mostrarSecao(null)">← Voltar</button><button class="mini ghost" style="color:var(--cream)" onclick="abrirNotificacoes()">Notificações</button></div>
+  <div style="display:flex;justify-content:space-between"><button class="mini ghost" style="color:var(--cream)" onclick="mostrarSecao(null)">← Voltar</button><button class="mini ghost" style="color:var(--cream)" onclick="abrirNotificacoes()">Notificações <span class="notifBadge" style="background:red;color:#fff;border-radius:50%;padding:0 6px;display:none"></span></button></div>
   <h2>Agenda do dia</h2>
   <div id="adminFiltroWrap" class="hidden">
     <label>Ver agenda de</label>
@@ -248,7 +248,7 @@ html,body{height:100%;overflow:hidden;background:#0b1529}
   </section>
 
   <section id="secMarcar" class="hidden">
-  <div style="display:flex;justify-content:space-between"><button class="mini ghost" style="color:var(--cream)" onclick="mostrarSecao(null)">← Voltar</button><button class="mini ghost" style="color:var(--cream)" onclick="abrirNotificacoes()">Notificações</button></div>
+  <div style="display:flex;justify-content:space-between"><button class="mini ghost" style="color:var(--cream)" onclick="mostrarSecao(null)">← Voltar</button><button class="mini ghost" style="color:var(--cream)" onclick="abrirNotificacoes()">Notificações <span class="notifBadge" style="background:red;color:#fff;border-radius:50%;padding:0 6px;display:none"></span></button></div>
   <h2>Marcar cliente</h2>
   <div id="manualBarbeiroWrap" class="hidden">
     <label>Barbeiro</label>
@@ -267,7 +267,7 @@ html,body{height:100%;overflow:hidden;background:#0b1529}
   </section>
 
   <section id="secPausas" class="hidden">
-  <div style="display:flex;justify-content:space-between"><button class="mini ghost" style="color:var(--cream)" onclick="mostrarSecao(null)">← Voltar</button><button class="mini ghost" style="color:var(--cream)" onclick="abrirNotificacoes()">Notificações</button></div>
+  <div style="display:flex;justify-content:space-between"><button class="mini ghost" style="color:var(--cream)" onclick="mostrarSecao(null)">← Voltar</button><button class="mini ghost" style="color:var(--cream)" onclick="abrirNotificacoes()">Notificações <span class="notifBadge" style="background:red;color:#fff;border-radius:50%;padding:0 6px;display:none"></span></button></div>
   <h2 id="pausaTitulo">Pausas, almoço e folgas</h2><div id="avisoFolga"></div>
   <div id="pausaBarbeiroWrap" class="hidden">
     <label>Barbeiro</label>
@@ -297,7 +297,7 @@ html,body{height:100%;overflow:hidden;background:#0b1529}
   </section>
 <!-- Lista de espera (barbeiro) removida da interface em 14/12/2026 (recolocar depois) -->
   <section id="secHistorico" class="hidden">
-  <div style="display:flex;justify-content:space-between"><button class="mini ghost" style="color:var(--cream)" onclick="mostrarSecao(null)">← Voltar</button><button class="mini ghost" style="color:var(--cream)" onclick="abrirNotificacoes()">Notificações</button></div>
+  <div style="display:flex;justify-content:space-between"><button class="mini ghost" style="color:var(--cream)" onclick="mostrarSecao(null)">← Voltar</button><button class="mini ghost" style="color:var(--cream)" onclick="abrirNotificacoes()">Notificações <span class="notifBadge" style="background:red;color:#fff;border-radius:50%;padding:0 6px;display:none"></span></button></div>
   <h2>Histórico de clientes</h2>
   <label>Dia</label>
   <div class="grid g4" id="histDias"></div>
@@ -314,14 +314,14 @@ html,body{height:100%;overflow:hidden;background:#0b1529}
   </section>
 
   <section id="secCaixa" class="hidden">
-  <div style="display:flex;justify-content:space-between"><button class="mini ghost" style="color:var(--cream)" onclick="mostrarSecao(null)">← Voltar</button><button class="mini ghost" style="color:var(--cream)" onclick="abrirNotificacoes()">Notificações</button></div>
+  <div style="display:flex;justify-content:space-between"><button class="mini ghost" style="color:var(--cream)" onclick="mostrarSecao(null)">← Voltar</button><button class="mini ghost" style="color:var(--cream)" onclick="abrirNotificacoes()">Notificações <span class="notifBadge" style="background:red;color:#fff;border-radius:50%;padding:0 6px;display:none"></span></button></div>
   <h2>Caixa</h2>
   <div class="grid g3" id="caixaPeriodo"></div>
   <div id="caixaLista" style="margin-top:14px"></div>
   </section>
 <!-- Avaliações (barbeiro) removida da interface em 14/12/2026 (recolocar depois) -->
   <section id="secMeubotao" class="hidden">
-  <div style="display:flex;justify-content:space-between"><button class="mini ghost" style="color:var(--cream)" onclick="mostrarSecao(null)">← Voltar</button><button class="mini ghost" style="color:var(--cream)" onclick="abrirNotificacoes()">Notificações</button></div>
+  <div style="display:flex;justify-content:space-between"><button class="mini ghost" style="color:var(--cream)" onclick="mostrarSecao(null)">← Voltar</button><button class="mini ghost" style="color:var(--cream)" onclick="abrirNotificacoes()">Notificações <span class="notifBadge" style="background:red;color:#fff;border-radius:50%;padding:0 6px;display:none"></span></button></div>
 <h2>Trocar minha senha</h2>
   <input id="novaSenha" type="password" inputmode="numeric" placeholder="Nova senha">
   <button class="big ghost" style="color:var(--cream)" onclick="trocarSenha()">Salvar nova senha</button>
@@ -1213,6 +1213,8 @@ function agendarManual(){
 }
 /* ===== Pausas / folga: barbeiro escolhe o dia e abre ou fecha ===== */
 function alvoPausa(){ return ehMestre() ? pausaBarbeiro : eu; }
+function atualizarBadge(){ if(!db||!eu) return; db.collection(COL_PA).where("tipo","==","avisoFolga").get().then(function(snap){ var n=0; snap.docs.forEach(function(d){ if(d.data().barbeiro!==eu) n++; }); document.querySelectorAll(".notifBadge").forEach(function(b){ b.textContent=n; b.style.display=n?"inline":"none"; }); }); }
+setInterval(atualizarBadge,15000);
 function abrirNotificacoes(){ document.getElementById("modalNotif").style.display="flex"; var el=document.getElementById("notifLista"); el.innerHTML="Carregando..."; db.collection(COL_PA).where("tipo","==","avisoFolga").get().then(function(snap){ el.innerHTML=""; snap.docs.forEach(function(d){ var o=d.data(); if(o.barbeiro===eu) return; var div=document.createElement("div"); div.className="card"; div.style.flexDirection="column"; div.innerHTML="<div>"+o.barbeiro+" não vai atender "+dayLabel(o.data,dateKey(new Date()))+". Você também?</div><div style='display:flex;gap:8px;margin-top:8px'><button class='mini' onclick=\"this.parentNode.parentNode.remove()\">Cancelar</button><button class='mini sel' onclick=\"pausaDia='"+o.data+"';definirDiaBarbeiro(false);document.getElementById('modalNotif').style.display='none';msg('Alteração confirmada',true)\">Confirmar</button></div>"; el.appendChild(div); }); if(!el.children.length) el.textContent="Nenhuma notificação."; }); }
 function carregarAvisoFolga(){ if(!db||!eu) return; db.collection(COL_PA).where("tipo","==","avisoFolga").get().then(function(snap){ var el=document.getElementById("avisoFolga"); el.innerHTML=""; snap.docs.forEach(function(d){ var o=d.data(); if(o.barbeiro===eu) return; var div=document.createElement("div"); div.className="card"; div.style.flexDirection="column"; div.innerHTML="<div>"+o.barbeiro+" resolveu não atender "+dayLabel(o.data,dateKey(new Date()))+". Você também quer não atender?</div><div style='display:flex;gap:8px;margin-top:8px'><button class='mini' onclick=\"responderFolga('"+o.data+"',true,this)\">Sim</button><button class='mini' onclick=\"this.parentNode.parentNode.remove()\">Não</button></div>"; el.appendChild(div); }); }); }
 function responderFolga(dia,sim,btn){ if(sim){ pausaDia=dia; definirDiaBarbeiro(false); } btn.parentNode.parentNode.remove(); }
