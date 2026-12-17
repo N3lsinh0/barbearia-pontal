@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797519976">
+<meta name="app-versao" content="1797520273">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -2064,7 +2064,7 @@ function carregarRemarcarHoras(){
 </div>
 <script>
 function mudarSenha(){ document.getElementById('modalSenhaPop').style.display='flex'; }
-function confirmarSenha(){ var a=document.getElementById('senhaAtual').value, n=document.getElementById('senhaNova').value; senhaEsperada(eu).then(function(e){ if(a!==e){msg("Senha atual errada.",false);return;} db.collection("barbearia_config").doc("senhas").set({[eu]:n},{merge:true}).then(function(){document.getElementById('modalSenhaPop').style.display='none';msg("Senha mudada.",true);}); }); }
+function confirmarSenha(){ var a=document.getElementById('senhaAtual').value, n=document.getElementById('senhaNova').value; senhaEsperada(eu).then(function(e){ if(n.length<6){document.getElementById('senhaNova').value='';document.getElementById('senhaNova').placeholder='Pelo menos 6 dígitos';return;} if(a!==e){msg("Senha atual errada.",false);return;} db.collection("barbearia_config").doc("senhas").set({[eu]:n},{merge:true}).then(function(){document.getElementById('modalSenhaPop').style.display='none';msg("Senha mudada.",true);}); }); }
 function confirmarApp(texto, rotuloSim){
   return new Promise(function(resolve){
     var m=document.getElementById('modalConfirmar');
