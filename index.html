@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1897531584">
+<meta name="app-versao" content="1897531585">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -627,15 +627,9 @@ function levarAte(alvo, secao){
       try { el.focus({ preventScroll: true }); } catch(e){ el.focus(); }
   }, 80);
 }
-var _ultimoErroBanco = 0;
 function erroFirestore(e){
+  /* sem aviso na tela: se a internet oscilar, a proxima atualizacao silenciosa resolve */
   console.error(e);
-  if (Date.now() - _ultimoErroBanco < 60000) return;
-  _ultimoErroBanco = Date.now();
-  if (e && e.code === "permission-denied")
-    msg("O banco de dados ainda não liberou o app da barbearia (permissão negada). Avise o responsável para adicionar a regra das coleções barbearia_* no Firestore — está no README do app.", false);
-  else
-    msg("Não consegui falar com o banco de dados. Confira a internet e tente de novo.", false);
 }
 function botoes(el, itens, atual, onclick, labelFn){
   el.innerHTML = "";
