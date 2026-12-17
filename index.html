@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797525072">
+<meta name="app-versao" content="1797525138">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -1486,6 +1486,30 @@ function assinarPush(avisar){
     return false;
   });
 }
+/* Push do cliente (lembrete 1h antes, app fechado): subscription
+   identificada pelo WhatsApp (só dígitos) em barbearia_config/pushCliente. */
+function assinarPushCliente(telefone){
+  var campo = digitosTelefone(telefone);
+  if (!campo || campo.length < 12 || !db || !("serviceWorker" in navigator) || !("PushManager" in window)) return Promise.resolve(false);
+  if (!("Notification" in window) || Notification.permission !== "granted") return Promise.resolve(false);
+  return navigator.serviceWorker.ready.then(function(reg){
+    return reg.pushManager.getSubscription().then(function(sub){
+      return sub || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: _b64ParaBytes(VAPID_PUBLIC) });
+    });
+  }).then(function(sub){
+    var nova = sub.toJSON();
+    var ref = db.collection(COL_CFG).doc("pushCliente");
+    return ref.get().then(function(doc){
+      var lista = [];
+      try { lista = JSON.parse((doc.exists && doc.data()[campo]) || "[]"); } catch(e){ lista = []; }
+      lista = lista.filter(function(x){ return x && x.endpoint && x.endpoint !== nova.endpoint; });
+      lista.push(nova);
+      lista = lista.slice(-5);
+      var dados = {}; dados[campo] = JSON.stringify(lista);
+      return ref.set(dados, { merge: true });
+    });
+  }).then(function(){ return true; }).catch(function(e){ console.error(e); return false; });
+}
 function ativarNotificacoes(){
   if (!("Notification" in window)) return msg("Este aparelho não suporta notificações do navegador.", false);
   Notification.requestPermission().then(function(p){
@@ -1495,17 +1519,23 @@ function ativarNotificacoes(){
   });
 }
 
-/* ===== Lembrete pro cliente (neste aparelho) =====
-   Limitação honesta: só avisa com o app aberto (ou reaberto) neste
-   aparelho e com notificação autorizada. Não é push de servidor. */
+/* ===== Lembrete pro cliente =====
+   Neste aparelho (banner/notificação local) e push com app fechado:
+   ao agendar, pede permissão e salva a subscription pelo WhatsApp;
+   o remetente envia o lembrete 1h antes. Se negar, nada quebra. */
 function salvarLembrete(dados){
   try {
     var lista = JSON.parse(localStorage.getItem("pontal_lembretes") || "[]");
     lista.push({ barbeiro: dados.barbeiro, servico: dados.servico, data: dados.data, hora: dados.hora, cliente: dados.cliente, avisado: false });
     localStorage.setItem("pontal_lembretes", JSON.stringify(lista));
   } catch(e){}
-  if ("Notification" in window && Notification.permission === "default")
-    Notification.requestPermission().catch(function(){});
+  if ("Notification" in window){
+    if (Notification.permission === "granted") assinarPushCliente(dados.telefone);
+    else if (Notification.permission === "default")
+      Notification.requestPermission().then(function(p){
+        if (p === "granted") assinarPushCliente(dados.telefone);
+      }).catch(function(){});
+  }
 }
 function verificarLembretes(){
   var lista;
