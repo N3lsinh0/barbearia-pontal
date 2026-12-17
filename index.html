@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1897531573">
+<meta name="app-versao" content="1897531574">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -162,6 +162,7 @@ html,body{height:100%;overflow:hidden;background:#0b1529}
 <body>
 <div id="carregando"><img src="logo.png?v=11" alt="Barbearia Pontal"><div class="txt">✂ Carregando ✂</div><div class="poste"><i></i></div></div>
 <header style="position:relative">
+  <button id="btnAtualizarApp" title="Atualizar" aria-label="Atualizar" onclick="location.replace(location.pathname+'?atualizado='+Date.now())" style="position:absolute;top:2px;left:2px;width:38px;height:38px;min-height:38px;padding:0;border-radius:50%;font-size:20px;line-height:1">↻</button>
   <button id="tabBarbeiro" title="Login do barbeiro" aria-label="Login do barbeiro" onclick="clicarBoneco()" style="display:none;position:absolute;top:2px;right:2px;width:38px;height:38px;min-height:38px;padding:0;border-radius:50%;font-size:19px;line-height:1"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg></button>
   
   <img id="logoPontal" src="logo.png?v=11" alt="Barbearia Pontal" onclick="toqueSecreto()">
@@ -2290,7 +2291,7 @@ function abrirRemarcar(manter){
   if(!manter){document.getElementById('btnTrocarHorario').style.display='block';document.getElementById('remarcarDias').style.display='none';document.getElementById('remarcarHoras').style.display='none';document.getElementById('btnConfirmarTroca').style.display='none';document.getElementById('btnVoltarTroca').style.display='none';document.getElementById('btnVoltarAg').style.display='block';document.getElementById('pixVoltarAg').style.display='block';window._remarcarHora=null;remarcarDia=null;}
   var lista=document.getElementById('listaAgs');
   lista.innerHTML=(window._meusAgs||[a]).map(function(x,i){
-    return '<div style="border:3px double rgba(240,222,184,.8);border-radius:10px;padding:10px;background:rgba(240,222,184,.08);margin:8px 0;font-size:.95rem;line-height:1.5">✂ '+dayLabel(x.data,dateKey(new Date()))+' às '+x.hora+'<br>com '+x.barbeiro+' · '+x.servico+'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button style="min-height:32px;padding:4px;font-size:.8rem" onclick="selecionarAg('+i+');mostrarTroca()">Trocar horário</button><button style="min-height:32px;padding:4px;font-size:.8rem" onclick="selecionarAg('+i+');cancelarMeuAgendamento()">Cancelar</button></div></div>';
+    return '<div style="border:3px double rgba(240,222,184,.8);border-radius:10px;padding:5px 8px;background:rgba(240,222,184,.08);margin:8px 0 6px;font-size:.84rem;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">✂ '+dayLabel(x.data,dateKey(new Date()))+' às '+x.hora+' com '+x.barbeiro+' · '+x.servico+' ✂</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 8px"><button style="min-height:28px;padding:3px 4px;font-size:.8rem" onclick="selecionarAg('+i+');mostrarTroca()">Trocar horário</button><button style="min-height:28px;padding:3px 4px;font-size:.8rem" onclick="selecionarAg('+i+');cancelarMeuAgendamento()">Cancelar</button></div>';
   }).join('');
   document.getElementById('remarcarAtual').style.display='none';
   document.getElementById('remarcarAtual').innerHTML='✂ '+dayLabel(a.data,dateKey(new Date()))+' às '+a.hora+'<br>com '+a.barbeiro+' · '+a.servico;
