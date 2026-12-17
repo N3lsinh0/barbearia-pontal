@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797519010">
+<meta name="app-versao" content="1797519138">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -1702,7 +1702,7 @@ function carregarCaixa(){
   el.innerHTML = '<p class="hint">Carregando caixa…</p>';
   db.collection(COL_AG).where("data", ">=", range[0]).get().then(function(snap){
     var ags = snap.docs.map(function(d){ var o = d.data(); o.id = d.id; return o; })
-      .filter(function(a){ return a.data <= range[1] && a.status!=="cancelado" && alvosVisiveis().indexOf(a.barbeiro) !== -1; });
+      .filter(function(a){ return a.data <= range[1] && a.data <= dateKey(new Date()) && a.status!=="cancelado" && alvosVisiveis().indexOf(a.barbeiro) !== -1; });
     var resumo = resumoCaixa(ags);
     el.innerHTML = "";
     var totalGeral = 0;
