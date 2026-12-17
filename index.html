@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797519318">
+<meta name="app-versao" content="1797519508">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -1232,13 +1232,13 @@ function renderPausaDias(){
     function(d){ pausaDia = d; renderAgenda(); }, true, estados);
   var btnVoltar = document.createElement("button");
   btnVoltar.textContent = "↩ voltar";
-  btnVoltar.style.gridColumn = "span 2"; btnVoltar.style.minHeight = "34px";
+  btnVoltar.style.gridColumn = "1 / span 2"; btnVoltar.style.minHeight = "34px";
   btnVoltar.disabled = inicio === 0;
   btnVoltar.onclick = function(){ window._inicioDiasPausa = Math.max(0, inicio - 4); renderPausaDias(); };
   el.appendChild(btnVoltar);
   var btnMais = document.createElement("button");
   btnMais.textContent = "+ mais dias";
-  btnMais.style.gridColumn = "span 2"; btnMais.style.minHeight = "34px";
+  btnMais.style.gridColumn = "3 / span 2"; btnMais.style.minHeight = "34px";
   btnMais.disabled = inicio + 4 >= todosDias.length;
   btnMais.onclick = function(){ window._inicioDiasPausa = inicio + 4; renderPausaDias(); };
   el.appendChild(btnMais);
