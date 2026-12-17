@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797527755">
+<meta name="app-versao" content="1797527792">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -931,8 +931,9 @@ function loginBarbeiro(){
     abrirAgenda();
   });
 }
-function deslogarCliente(){ if(eu){ document.getElementById('modalSenha').style.display='block'; confirmarApp(eu,'Sair').then(function(ok){ if(ok) deslogar(); }); return; } var c=clienteSalvo(); confirmarApp(c?(c.nome+' · '+c.whats):'Quer sair?','Sair').then(function(ok){ if(!ok) return; mostrarEntrada(); }); }
+function deslogarCliente(){ if(eu){ document.getElementById('modalSenha').style.display='block'; confirmarApp(eu,'Sair').then(function(ok){ if(ok) deslogar(); }); return; } var c=clienteSalvo(); confirmarApp(c?(c.nome+' · '+c.whats):'Quer sair?','Sair').then(function(ok){ if(!ok) return; if(c) removerPushCliente(c.whats); mostrarEntrada(); }); }
 function removerPush(quem){ if(!quem||!db||!("serviceWorker" in navigator)) return; navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription()}).then(function(sub){ if(!sub) return; var ref=db.collection(COL_CFG).doc("push"); ref.get().then(function(doc){ var lista=[]; try{lista=JSON.parse((doc.exists&&doc.data()[quem])||"[]")}catch(e){} lista=lista.filter(function(x){return x.endpoint!==sub.endpoint}); var d={}; d[quem]=JSON.stringify(lista); ref.set(d,{merge:true}); }); }).catch(function(){}); }
+function removerPushCliente(tel){ var campo=digitosTelefone(tel); if(!campo||!db||!("serviceWorker" in navigator)) return; navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription()}).then(function(sub){ if(!sub) return; var ref=db.collection(COL_CFG).doc("pushCliente"); ref.get().then(function(doc){ var lista=[]; try{lista=JSON.parse((doc.exists&&doc.data()[campo])||"[]")}catch(e){} lista=lista.filter(function(x){return x.endpoint!==sub.endpoint}); var d={}; d[campo]=JSON.stringify(lista); ref.set(d,{merge:true}); }); }).catch(function(){}); }
 function deslogar(){ removerPush(eu);
   /* Deslogar: desliga o boneco dele neste aparelho, sai da conta
      e volta pra home (tela do cliente). */
