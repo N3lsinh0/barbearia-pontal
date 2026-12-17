@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797526236">
+<meta name="app-versao" content="1797526298">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -278,6 +278,7 @@ html,body{height:100%;overflow:hidden;background:#0b1529}
     <button id="btnAbrirDia" onclick="definirDiaBarbeiro(true)">Abrir neste dia</button>
     <button id="btnFecharDia" onclick="definirDiaBarbeiro(false)">Fechar (folga)</button>
   </div>
+  <button class="big ghost" style="color:var(--cream);margin-top:8px" onclick="encerrarHoje()">Não vou mais atender hoje</button>
   <label>Almoço rápido 🍽</label>
   <div class="grid g2" id="almocoRapido">
     <button onclick="almocoRapido('12:00','13:00')">12:00 – 13:00</button>
@@ -1272,9 +1273,10 @@ function renderPausasLista(){
       var pp = doc.data(); pp.id = doc.id;
       var div = document.createElement("div"); div.className = "card";
       var rotulo = pp.tipo === "folga" ? "Folga — dia fechado" :
-        (pp.tipo === "abertura" ? "Aberto neste feriado" : "Pausa / almoço");
+        (pp.tipo === "abertura" ? "Aberto neste feriado" :
+        (pp.tipo === "encerrado" ? "Não atende mais hoje" : "Pausa / almoço"));
       div.innerHTML = '<div><div class="hora">' +
-        (pp.tipo ? dayLabel(dia, dateKey(new Date())) : pp.inicio + " – " + pp.fim) +
+        ((pp.tipo && pp.tipo !== "encerrado") ? dayLabel(dia, dateKey(new Date())) : pp.inicio + " – " + pp.fim) +
         '</div><div class="det">' + rotulo +
         (ehMestre() ? " · " + escapeHtml(pp.barbeiro) : "") + '</div></div>';
       var btn = document.createElement("button"); btn.className = "danger"; btn.textContent = "Remover";
@@ -1286,6 +1288,30 @@ function renderPausasLista(){
       div.appendChild(btn); pl.appendChild(div);
     });
   }).catch(function(){});
+}
+function encerrarHoje(){
+  if (!db) return msg("Sem conexão com o banco de dados.", false);
+  var alvo = alvoPausa(); if (!alvo) return;
+  var hoje = dateKey(new Date()), agora = pad(new Date().getHours()) + ":" + pad(new Date().getMinutes());
+  db.collection(COL_AG).where("barbeiro","==",alvo).where("data","==",hoje).get().then(function(snap){
+    var n = snap.docs.filter(function(d){ var a=d.data(); return a.status !== "cancelado" && a.hora > agora; }).length;
+    var texto = n
+      ? "Tem " + n + " cliente(s) marcado(s) com " + alvo + " ainda hoje. Eles vão receber aviso pra remarcar. Encerrar mesmo assim?"
+      : "Encerrar o atendimento de " + alvo + " hoje a partir de agora?";
+    return confirmarApp(texto, "Confirmar").then(function(ok){
+      if (!ok) return null;
+      return db.collection(COL_PA).where("barbeiro","==",alvo).where("data","==",hoje).get().then(function(s2){
+        var ps=[]; s2.docs.forEach(function(doc){ if (doc.data().tipo === "encerrado") ps.push(doc.ref.delete()); });
+        return Promise.all(ps);
+      }).then(function(){
+        return db.collection(COL_PA).add({ barbeiro: alvo, data: hoje, inicio: agora, fim: "23:59", tipo: "encerrado" });
+      }).then(function(){
+        msg(alvo + " não atende mais hoje. Cliente não agenda mais com ele hoje.", true);
+        renderAgenda(); renderCliente();
+        if (sel.barbeiro === alvo) carregarHorarios();
+      });
+    });
+  }).catch(erroFirestore);
 }
 function definirDiaBarbeiro(abrir, semConfirmar){
   if (!db) return msg("Sem conexão com o banco de dados.", false);
