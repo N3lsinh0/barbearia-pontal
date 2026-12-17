@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797482562">
+<meta name="app-versao" content="1797482962">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -1203,7 +1203,7 @@ function carregarManualHorarios(){
 }
 function agendarManual(){
   var nome = $("manualNome").value.trim();
-  if (!nome){ msg("Digite o nome do cliente.", false); return levarAte("manualNome", "marcar"); }
+  if (!nome){ return levarAte("manualNome", "marcar"); }
   if (!manual.dia){ msg("Escolha o dia.", false); return levarAte("manualDias", "marcar"); }
   if (!manual.hora){ msg("Escolha o horário.", false); return levarAte("manualHorarios", "marcar"); }
   var diaMarcado = manual.dia, horaMarcada = manual.hora;
