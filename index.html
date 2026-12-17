@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797528173">
+<meta name="app-versao" content="1797528223">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -1202,7 +1202,9 @@ function carregarManualHorarios(){
 }
 /* Registro de clientes: nome por WhatsApp (dígitos) em
    barbearia_config/clientes, pra marcação manual preencher o nome
-   só pelo número. Não aparece pra cliente na tela. */
+   só pelo número. Não aparece pra cliente na tela. Só o próprio cliente grava/atualiza
+   (entrar/agendar pelo app); marcação manual do barbeiro nunca
+   grava nem sobrescreve o nome cadastrado. */
 var _clienteRegistrado = "";
 function registrarCliente(nome, tel){
   var dig = digitosTelefone(tel);
@@ -1241,7 +1243,7 @@ function buscarNomePorWhats(){
     return db.collection(COL_AG).where("telefone", "in", variantesTelefone(dig)).get()
       .then(function(snap){
         var ags = snap.docs.map(function(d){ return d.data(); })
-          .filter(function(a){ return a.cliente && digitosTelefone(a.telefone) === dig; })
+          .filter(function(a){ return a.cliente && a.origem === "cliente" && digitosTelefone(a.telefone) === dig; })
           .sort(function(x, y){
             var tx = x.criadoEm && x.criadoEm.seconds ? x.criadoEm.seconds : 0;
             var ty = y.criadoEm && y.criadoEm.seconds ? y.criadoEm.seconds : 0;
