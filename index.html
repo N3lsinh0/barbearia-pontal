@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1897531585">
+<meta name="app-versao" content="1897531586">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -2126,6 +2126,7 @@ function entrarCliente(){
   var digLocal = whats.replace(/\D/g,"");
   if (digLocal.length > 11 && digLocal.indexOf("55") === 0) digLocal = digLocal.slice(2);
   var erro = $("entradaErro");
+  var btn = $("btnEntrarCliente");
   function falhar(texto, campo){ erro.textContent = texto; erro.style.display = "block"; levarAte(campo); }
   if (digLocal.length < 10 || digLocal.length > 11){ falhar("Digite seu WhatsApp com DDD, ex.: (12) 99999-9999.", "entradaWhats"); return; }
   var jaSalvo = senhaJaSalvaNesteAparelho(whats);
@@ -2136,7 +2137,7 @@ function entrarCliente(){
   }
   if (!db){ falhar("Sem conexão agora. Tenta de novo em instantes.", "entradaWhats"); return; }
   var dig = digitosTelefone(whats);
-  var btn = $("btnEntrarCliente"); btn.disabled = true;
+  btn.disabled = true;
   Promise.all([
     db.collection(COL_CFG).doc("clienteSenhas").get(),
     db.collection(COL_CFG).doc("clientes").get(),
