@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797526026">
+<meta name="app-versao" content="1797526236">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -276,7 +276,7 @@ html,body{height:100%;overflow:hidden;background:#0b1529}
   <p class="hint" id="pausaDiaStatus" style="text-align:center;margin:10px 0 6px"></p>
   <div class="grid g2">
     <button id="btnAbrirDia" onclick="definirDiaBarbeiro(true)">Abrir neste dia</button>
-    <button id="btnFecharDia" onclick="confirmarApp('Você deseja realmente não abrir nesse dia?','Confirmar').then(function(ok){if(ok)definirDiaBarbeiro(false)})">Fechar (folga)</button>
+    <button id="btnFecharDia" onclick="definirDiaBarbeiro(false)">Fechar (folga)</button>
   </div>
   <label>Almoço rápido 🍽</label>
   <div class="grid g2" id="almocoRapido">
@@ -1213,11 +1213,11 @@ function agendarManual(){
 function alvoPausa(){ return ehMestre() ? pausaBarbeiro : eu; }
 function atualizarBadge(){ if(!db||!eu) return; db.collection(COL_PA).where("tipo","==","avisoFolga").get().then(function(snap){ var n=0; snap.docs.forEach(function(d){ var o=d.data(); if(o.barbeiro!==eu && !localStorage.getItem("notif_"+o.data+"_"+o.barbeiro)) n++; }); db.collection(COL_AG).where("barbeiro","==",eu).get().then(function(s2){ var visto=+localStorage.getItem("notifVisto")||0; s2.docs.forEach(function(d){ var a=d.data(); var t=a.criadoEm&&a.criadoEm.seconds?a.criadoEm.seconds*1000:0; if(t>visto && a.status!=="cancelado" && a.origem!=="manual") n++; }); document.querySelectorAll(".notifBadge").forEach(function(b){ b.textContent=n; b.style.display=n?"inline":"none"; }); }); }); }
 setInterval(function(){atualizarBadge(); if(eu){carregarAgenda();renderAgenda();}},15000); document.addEventListener("visibilitychange",function(){ if(!document.hidden && eu){ document.body.style.transition="opacity .15s";document.body.style.opacity=".55";setTimeout(function(){document.body.style.opacity="1"},160); if(!unsubAgenda){primeiraCarga=true;ouvirNovos();} atualizarBadge();carregarAgenda();renderAgenda();} });
-function confirmarNotif(btn,data,barb){ localStorage.setItem("notif_"+data+"_"+barb,"1"); pausaDia=data; definirDiaBarbeiro(false); document.getElementById("modalNotif").style.display="none"; msg("Alteração confirmada: "+data,true); atualizarBadge(); }
+function confirmarNotif(btn,data,barb){ localStorage.setItem("notif_"+data+"_"+barb,"1"); pausaDia=data; definirDiaBarbeiro(false, true); document.getElementById("modalNotif").style.display="none"; msg("Alteração confirmada: "+data,true); atualizarBadge(); }
 function cancelarNotif(btn,data,barb){ localStorage.setItem("notif_"+data+"_"+barb,"1"); btn.parentNode.parentNode.remove(); atualizarBadge(); }
 function abrirNotificacoes(){ window._vistoAnt=+localStorage.getItem("notifVisto")||Date.now(); localStorage.setItem("notifVisto",Date.now()); setTimeout(atualizarBadge,500); document.getElementById("modalNotif").style.display="flex"; var el=document.getElementById("notifLista"); el.innerHTML="Carregando..."; db.collection(COL_AG).where("barbeiro","==",eu).get().then(function(s2){ s2.docs.forEach(function(d){ var a=d.data(); var t=a.criadoEm&&a.criadoEm.seconds?a.criadoEm.seconds*1000:0; if(a.status==="cancelado"||a.data<dateKey(new Date())||t<=(window._vistoAnt||0)) return; var div=document.createElement("div"); div.className="card"; div.style.padding="3px 8px"; div.onclick=function(){this.remove()}; div.textContent=a.cliente+" agendou "+dayLabel(a.data,dateKey(new Date()))+" às "+a.hora; el.appendChild(div); }); }); db.collection(COL_PA).where("tipo","==","avisoFolga").get().then(function(snap){ el.innerHTML=el.innerHTML; snap.docs.forEach(function(d){ var o=d.data(); if(o.barbeiro===eu||localStorage.getItem("notif_"+o.data+"_"+o.barbeiro)) return; var div=document.createElement("div"); div.className="card"; div.style.flexDirection="column"; div.style.padding="3px 8px"; div.innerHTML="<div>"+o.barbeiro+" não vai atender "+dayLabel(o.data,dateKey(new Date()))+". Você também?</div><div style='display:flex;gap:8px;margin-top:8px'><button class='mini' style='min-height:28px;padding:2px 8px' onclick=\"cancelarNotif(this,'"+o.data+"','"+o.barbeiro+"')\">Cancelar</button><button class='mini sel' style='min-height:28px;padding:2px 8px' onclick=\"confirmarNotif(this,'"+o.data+"','"+o.barbeiro+"')\">Confirmar</button></div>"; el.appendChild(div); }); if(!el.children.length) el.textContent="Nenhuma notificação."; }); }
 function carregarAvisoFolga(){ if(!db||!eu) return; db.collection(COL_PA).where("tipo","==","avisoFolga").get().then(function(snap){ var el=document.getElementById("avisoFolga"); el.innerHTML=""; snap.docs.forEach(function(d){ var o=d.data(); if(o.barbeiro===eu) return; var div=document.createElement("div"); div.className="card"; div.style.flexDirection="column"; div.innerHTML="<div>"+o.barbeiro+" resolveu não atender "+dayLabel(o.data,dateKey(new Date()))+". Você também quer não atender?</div><div style='display:flex;gap:8px;margin-top:8px'><button class='mini' onclick=\"responderFolga('"+o.data+"',true,this)\">Sim</button><button class='mini' onclick=\"this.parentNode.parentNode.remove()\">Não</button></div>"; el.appendChild(div); }); }); }
-function responderFolga(dia,sim,btn){ if(sim){ pausaDia=dia; definirDiaBarbeiro(false); } btn.parentNode.parentNode.remove(); }
+function responderFolga(dia,sim,btn){ if(sim){ pausaDia=dia; definirDiaBarbeiro(false, true); } btn.parentNode.parentNode.remove(); }
 function renderPausaDias(){
   var el = $("pausaDias"); if (!el) return;
   var todosDias = nextDaysComFeriado(new Date(), 15);
@@ -1287,7 +1287,7 @@ function renderPausasLista(){
     });
   }).catch(function(){});
 }
-function definirDiaBarbeiro(abrir){
+function definirDiaBarbeiro(abrir, semConfirmar){
   if (!db) return msg("Sem conexão com o banco de dados.", false);
   var alvo = alvoPausa(), dia = pausaDia;
   if (!alvo || !dia) return;
@@ -1317,12 +1317,13 @@ function definirDiaBarbeiro(abrir){
     }).catch(erroFirestore);
   }
   if (abrir) return aplicar();
+  if (semConfirmar) return aplicar();
   db.collection(COL_AG).where("barbeiro","==",alvo).where("data","==",dia).get().then(function(snap){
     var n = snap.docs.filter(function(d){ return d.data().status !== "cancelado"; }).length;
-    if (!n) return aplicar();
-    confirmarApp("Tem " + n + " cliente(s) marcado(s) com " + alvo + " nesse dia. Fechar mesmo assim?").then(function(ok){
-      if (ok) aplicar();
-    });
+    var texto = n
+      ? "Tem " + n + " cliente(s) marcado(s) com " + alvo + " nesse dia. Eles vão receber aviso pra remarcar. Fechar mesmo assim?"
+      : "Você deseja realmente não abrir nesse dia?";
+    confirmarApp(texto, "Confirmar").then(function(ok){ if (ok) aplicar(); });
   }).catch(erroFirestore);
 }
 function almocoRapido(ini, fim){
