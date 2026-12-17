@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797429222">
+<meta name="app-versao" content="1797482307">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -700,7 +700,7 @@ function renderCliente(){
     inicioDias = Math.floor(todosDias.indexOf(sel.dia) / 4) * 4;
   window._ultimoDiaSel = sel.dia;
   window._inicioDias = inicioDias;
-  var diasVisiveis = todosDias.slice(inicioDias, inicioDias + 15);
+  var diasVisiveis = todosDias.slice(inicioDias, inicioDias + 4);
   var estadosCliente = estadoDiasCache(sel.barbeiro);
   if (!estadosCliente){
     var _b = sel.barbeiro;
@@ -1064,7 +1064,7 @@ function renderAgenda(){ if(!agendaDia) agendaDia=dateKey(new Date());
     carregarEstadoDias(alvoAgenda, function(){ renderAgenda(); });
     estadosAgenda = {};
   }
-  renderCartoesDias($("agendaDias"), nextDaysComFeriado(new Date(), 8), agendaDia,
+  renderCartoesDias($("agendaDias"), nextDaysComFeriado(new Date(), 15).slice(window._inicioAgenda||0,(window._inicioAgenda||0)+4), agendaDia,
     function(d){ agendaDia = d; manual.hora = null; renderAgenda(); },
     false, estadosAgenda);
   botoes($("manualServicos"), SERVICOS, manual.servico, function(s){ manual.servico = s; renderAgenda(); });
