@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1797518958">
+<meta name="app-versao" content="1797519010">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -2063,7 +2063,8 @@ function carregarRemarcarHoras(){
   </div>
 </div>
 <script>
-function mudarSenha(){ var n=prompt("Nova senha"); if(!n) return; db.collection("barbearia_config").doc("senhas").set({[eu]:n},{merge:true}).then(function(){msg("Senha mudada.",true);}); }
+function mudarSenha(){ document.getElementById('modalSenhaPop').style.display='flex'; }
+function confirmarSenha(){ var a=document.getElementById('senhaAtual').value, n=document.getElementById('senhaNova').value; senhaEsperada(eu).then(function(e){ if(a!==e){msg("Senha atual errada.",false);return;} db.collection("barbearia_config").doc("senhas").set({[eu]:n},{merge:true}).then(function(){document.getElementById('modalSenhaPop').style.display='none';msg("Senha mudada.",true);}); }); }
 function confirmarApp(texto, rotuloSim){
   return new Promise(function(resolve){
     var m=document.getElementById('modalConfirmar');
@@ -2184,5 +2185,5 @@ function notificarCelular(titulo, texto, destino){
   }
 })();
 </script>
-</body>
+<div id="modalSenhaPop" style="display:none;position:fixed;inset:0;z-index:170;background:rgba(4,8,20,.78);align-items:center;justify-content:center;padding:20px"><div style="background:linear-gradient(160deg,#162c5c,#0e2049);border:3px double rgba(240,222,184,.75);border-radius:8px;padding:22px;max-width:360px;width:100%;text-align:center;color:#f0deb8"><div style="font-family:Cinzel,Georgia,serif;letter-spacing:.14em;text-transform:uppercase;margin-bottom:12px">Mudar senha</div><input id="senhaAtual" type="password" placeholder="Senha atual" style="width:100%;margin-bottom:10px"><input id="senhaNova" type="password" placeholder="Senha nova" style="width:100%;margin-bottom:14px"><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button onclick="document.getElementById('modalSenhaPop').style.display='none'">Cancelar</button><button class="sel" onclick="confirmarSenha()">Confirmar</button></div></div></div></body>
 </html>
