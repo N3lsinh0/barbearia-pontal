@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1897531599">
+<meta name="app-versao" content="1897531600">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -176,7 +176,7 @@ html,body{height:100%;overflow:hidden;background:#0b1529}
   <div class="cartao">
     <img src="logo.png?v=11" alt="Barbearia Pontal" onclick="toqueSecreto()">
     <h2>Bem-vindo</h2>
-    <p class="bemvindo">✂ Barbearia Pontal ✂<br>Seu nome e WhatsApp pra agendar rapidinho.</p>
+    <p class="bemvindo">✂ Barbearia Pontal ✂<br><br>Seu nome e WhatsApp pra agendar rapidinho.</p>
     <label for="entradaNome">Seu nome</label>
     <input id="entradaNome" type="text" placeholder="Seu nome" autocomplete="name" onkeydown="if(event.key==='Enter')document.getElementById('entradaWhats').focus()">
     <label for="entradaWhats">Seu WhatsApp</label>
@@ -2217,7 +2217,7 @@ if (typeof document !== "undefined" && document.getElementById("servicos")){
 </script>
 
 <div id="instalarApp" style="display:none;position:fixed;inset:0;z-index:300;background:#101d38;align-items:center;justify-content:center;padding:16px"><div style="background:#f0deb8;color:#0a1633;border-radius:14px;padding:18px;text-align:center;font-weight:700;box-shadow:0 4px 18px rgba(0,0,0,.5);max-width:420px;width:100%">
-  <div id="instalarTexto" style="margin-bottom:10px">✂ Barbearia Pontal ✂<br><span style="font-weight:400;font-size:14px">Pra usar como app, toque em <b>Instalar app</b>.<br>Estamos em teste.</span></div>
+  <div id="instalarTexto" style="margin-bottom:10px">✂ Barbearia Pontal ✂<br><br><span style="font-weight:400;font-size:15px;line-height:1.7">Pra usar como app, toque em <b>Instalar app</b>.<br><br>Estamos em teste.</span></div>
   <button id="btnInstalar" style="background:#0a1633;color:#f0deb8;border:0;border-radius:10px;padding:12px 22px;font-size:16px;font-weight:700">Instalar app</button>
 </div></div>
 <script>
@@ -2230,11 +2230,11 @@ if (typeof document !== "undefined" && document.getElementById("servicos")){
   var ehIPhone = /iphone|ipad|ipod/i.test(navigator.userAgent || '');
   if (ehIPhone){
     document.getElementById('instalarTexto').innerHTML =
-      '✂ Barbearia Pontal ✂<br><span style="font-weight:400;font-size:14px">Pra usar como app no <b>iPhone</b>: toque em <b>compartilhar</b> (quadrado com seta) e depois em <b>Adicionar à Tela de Início</b>.<br>Estamos em teste.</span>';
+      '✂ Barbearia Pontal ✂<br><br><span style="font-weight:400;font-size:15px;line-height:1.7">Pra usar como app no <b>iPhone</b>: toque em <b>compartilhar</b> (quadrado com seta) e depois em <b>Adicionar à Tela de Início</b>.<br><br>Estamos em teste.</span>';
     document.getElementById('btnInstalar').style.display='none';
   } else {
     document.getElementById('instalarTexto').innerHTML =
-      '✂ Barbearia Pontal ✂<br><span style="font-weight:400;font-size:14px">Pra usar como app no <b>Android</b>: toque em <b>Instalar app</b>.<br>Estamos em teste.</span>';
+      '✂ Barbearia Pontal ✂<br><br><span style="font-weight:400;font-size:15px;line-height:1.7">Pra usar como app no <b>Android</b>: toque em <b>Instalar app</b>.<br><br>Estamos em teste.</span>';
   }
   function mostrarInstalar(){
     if (jaInstalado) return;
@@ -2255,7 +2255,7 @@ if (typeof document !== "undefined" && document.getElementById("servicos")){
       promptInstalar.prompt();
     } else {
       document.getElementById('instalarTexto').innerHTML =
-        '✂ Barbearia Pontal ✂<br><span style="font-weight:400;font-size:14px">No <b>Android</b>: toque no menu <b>⋮</b> do navegador e depois em <b>Instalar app</b>.<br>Estamos em teste.</span>';
+        '✂ Barbearia Pontal ✂<br><br><span style="font-weight:400;font-size:15px;line-height:1.7">No <b>Android</b>: toque no menu <b>⋮</b> do navegador e depois em <b>Instalar app</b>.<br><br>Estamos em teste.</span>';
     }
   };
 })();
