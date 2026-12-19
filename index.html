@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1897531602">
+<meta name="app-versao" content="1897531603">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -783,6 +783,24 @@ function criarAgendamento(dados){
     return db.collection(COL_AG).add(dados);
   });
 }
+/* Pedido de última hora: faltando 20 min ou menos pro horário, o
+   agendamento fica "pendente" e só vale depois que o barbeiro
+   confirmar que consegue atender a tempo. Pendente segura o horário
+   (não aparece livre pra outro cliente); recusado vira "cancelado"
+   com recusado=true e o horário volta a ficar livre. */
+function faltaPouco(data, hora){
+  var quando = parseKey(data); quando.setHours(+hora.split(":")[0], +hora.split(":")[1], 0, 0);
+  var falta = quando.getTime() - Date.now();
+  return falta > 0 && falta <= 20*60*1000;
+}
+function responderPendente(id, confirmar){
+  var dados = confirmar ? { status: "confirmado" } : { status: "cancelado", recusado: true };
+  db.collection(COL_AG).doc(id).update(dados).then(function(){
+    msg(confirmar ? "Horário confirmado." : "Pedido recusado — horário liberado.", true);
+    var m = document.getElementById("modalNotif"); if (m) m.style.display = "none";
+    atualizarBadge(); carregarAgenda(); renderAgenda(); carregarHorarios();
+  }).catch(erroFirestore);
+}
 function agendarCliente(){
   if (entradaPendente()){ mostrarEntrada(); return levarAte("entradaNome"); }
   var nome = $("nomeCliente").value.trim();
@@ -793,11 +811,15 @@ function agendarCliente(){
   if (!$("telefoneCliente").value.trim()){ msg("Digite seu WhatsApp.", false); mostrarEntrada(); return levarAte("entradaWhats"); }
   $("btnAgendar").disabled = true;
   var tel = $("telefoneCliente").value.trim();
+  var pendente = faltaPouco(sel.dia, sel.hora);
   var dadosAg = { barbeiro: sel.barbeiro, servico: sel.servico, data: sel.dia, hora: sel.hora, cliente: nome, telefone: tel, origem: "cliente" };
+  if (pendente) dadosAg.status = "pendente";
   criarAgendamento(dadosAg)
     .then(function(){
       salvarLembrete(dadosAg); registrarCliente(nome, tel);
-      $("agendadoTexto").innerHTML = "<b>" + nome + "</b><br>" + sel.servico + " com <b>" + sel.barbeiro + "</b><br>" + dayLabel(sel.dia, dateKey(new Date())) + " às <b>" + sel.hora + "</b>";
+      $("agendadoTitulo").textContent = pendente ? "Quase lá!" : "Agendado!";
+      $("agendadoTexto").innerHTML = "<b>" + escapeHtml(nome) + "</b><br>" + sel.servico + " com <b>" + sel.barbeiro + "</b><br>" + dayLabel(sel.dia, dateKey(new Date())) + " às <b>" + sel.hora + "</b>" +
+        (pendente ? "<br><br>O barbeiro vai confirmar se pode esse horário. Te avisamos aqui no celular." : "");
       $("modalAgendado").style.display = "flex";
       sel.hora = null; aplicarClienteSalvo(); renderCliente(); carregarHorarios(); verMeuAgendamento();
     })
@@ -1102,7 +1124,7 @@ function carregarAgenda(){
     ags = ags.filter(function(a){ return a.status!=="cancelado"; });
     agendaCache = { ags: ags, pausas: pausas };
     var _hojeK = dateKey(new Date()), _agoraM = new Date().getHours()*60 + new Date().getMinutes();
-    var _prox = ags.filter(function(a){ return a.data === _hojeK && toMin(a.hora) > _agoraM && (ehMestre() ? (filtroBarbeiro === "Todos" || a.barbeiro === filtroBarbeiro) : a.barbeiro === eu); })
+    var _prox = ags.filter(function(a){ return a.status !== "pendente" && a.data === _hojeK && toMin(a.hora) > _agoraM && (ehMestre() ? (filtroBarbeiro === "Todos" || a.barbeiro === filtroBarbeiro) : a.barbeiro === eu); })
       .sort(function(a,b){ return a.hora < b.hora ? -1 : 1; }).slice(0,5);
     var _sub = $("menuAgendaSub");
     if (_sub) _sub.textContent = ags.filter(function(a){ return ehMestre() ? (filtroBarbeiro === "Todos" || a.barbeiro === filtroBarbeiro) : a.barbeiro === eu; }).length + " horário(s)";
@@ -1127,8 +1149,9 @@ function carregarAgenda(){
     if (!visiveis.length) lista.innerHTML = '<p class="hint">Nenhum cliente marcado nesse dia.</p>';
     visiveis.forEach(function(a){
       var div = document.createElement("div"); div.className = "card";
-      div.innerHTML = '<div><div class="hora">' + a.hora + '</div><div class="det">' +
+      div.innerHTML = '<div><div class="hora">' + a.hora + (a.status === "pendente" ? " ⏳" : "") + '</div><div class="det">' +
         escapeHtml(a.cliente) + " · " + escapeHtml(a.servico) +
+        (a.status === "pendente" ? "<br><b>Pedido de última hora — confirma se dá tempo?</b>" : "") +
         (ehMestre() ? " · " + escapeHtml(a.barbeiro) : "") +
         (a.telefone ? "<br>" + escapeHtml(a.telefone) : "") + "</div></div>";
       var acoes = document.createElement("div"); acoes.className = "acoes";
@@ -1138,6 +1161,14 @@ function carregarAgenda(){
         var wa = document.createElement("a"); wa.className = "wa"; wa.textContent = "WhatsApp";
         wa.href = linkWa; wa.target = "_blank"; wa.rel = "noopener";
         acoes.appendChild(wa);
+      }
+      if (a.status === "pendente"){
+        var btnC = document.createElement("button"); btnC.className = "sel"; btnC.textContent = "Confirmar";
+        btnC.onclick = (function(id){ return function(){ responderPendente(id, true); }; })(a.id);
+        acoes.appendChild(btnC);
+        var btnX = document.createElement("button"); btnX.className = "danger"; btnX.textContent = "Recusar";
+        btnX.onclick = (function(id){ return function(){ responderPendente(id, false); }; })(a.id);
+        acoes.appendChild(btnX);
       }
       var btnR = document.createElement("button"); btnR.textContent = "Reagendar";
       btnR.onclick = function(){ window._meuAg=a; window._meusAgs=[a]; abrirRemarcar(); mostrarTroca(); };
@@ -1285,11 +1316,11 @@ function agendarManual(){
 }
 /* ===== Pausas / folga: barbeiro escolhe o dia e abre ou fecha ===== */
 function alvoPausa(){ return ehMestre() ? pausaBarbeiro : eu; }
-function atualizarBadge(){ if(!db||!eu) return; db.collection(COL_PA).where("tipo","==","avisoFolga").get().then(function(snap){ var n=0; snap.docs.forEach(function(d){ var o=d.data(); if(o.barbeiro!==eu && !localStorage.getItem("notif_"+o.data+"_"+o.barbeiro)) n++; }); db.collection(COL_AG).where("barbeiro","==",eu).get().then(function(s2){ var visto=+localStorage.getItem("notifVisto")||0; s2.docs.forEach(function(d){ var a=d.data(); var t=a.criadoEm&&a.criadoEm.seconds?a.criadoEm.seconds*1000:0; if(t>visto && a.status!=="cancelado" && a.origem!=="manual") n++; }); document.querySelectorAll(".notifBadge").forEach(function(b){ b.textContent=n; b.style.display=n?"inline":"none"; }); }); }); }
+function atualizarBadge(){ if(!db||!eu) return; db.collection(COL_PA).where("tipo","==","avisoFolga").get().then(function(snap){ var n=0; snap.docs.forEach(function(d){ var o=d.data(); if(o.barbeiro!==eu && !localStorage.getItem("notif_"+o.data+"_"+o.barbeiro)) n++; }); db.collection(COL_AG).where("barbeiro","==",eu).get().then(function(s2){ var visto=+localStorage.getItem("notifVisto")||0; s2.docs.forEach(function(d){ var a=d.data(); var t=a.criadoEm&&a.criadoEm.seconds?a.criadoEm.seconds*1000:0; if(a.status==="pendente" || (t>visto && a.status!=="cancelado" && a.origem!=="manual")) n++; }); document.querySelectorAll(".notifBadge").forEach(function(b){ b.textContent=n; b.style.display=n?"inline":"none"; }); }); }); }
 setInterval(function(){atualizarBadge(); if(eu){carregarAgenda();renderAgenda();}},3000); document.addEventListener("visibilitychange",function(){ if(!document.hidden && eu){ if(!unsubAgenda){primeiraCarga=true;ouvirNovos();} atualizarBadge();carregarAgenda();renderAgenda();} });
 function confirmarNotif(btn,data,barb){ localStorage.setItem("notif_"+data+"_"+barb,"1"); pausaDia=data; definirDiaBarbeiro(false, true); document.getElementById("modalNotif").style.display="none"; msg("Alteração confirmada: "+data,true); atualizarBadge(); }
 function cancelarNotif(btn,data,barb){ localStorage.setItem("notif_"+data+"_"+barb,"1"); btn.parentNode.parentNode.remove(); atualizarBadge(); }
-function abrirNotificacoes(){ window._vistoAnt=+localStorage.getItem("notifVisto")||Date.now(); localStorage.setItem("notifVisto",Date.now()); setTimeout(atualizarBadge,500); document.getElementById("modalNotif").style.display="flex"; var el=document.getElementById("notifLista"); el.innerHTML="Carregando..."; db.collection(COL_AG).where("barbeiro","==",eu).get().then(function(s2){ s2.docs.forEach(function(d){ var a=d.data(); var t=a.criadoEm&&a.criadoEm.seconds?a.criadoEm.seconds*1000:0; if(a.status==="cancelado"||a.data<dateKey(new Date())||t<=(window._vistoAnt||0)) return; var div=document.createElement("div"); div.className="card"; div.style.padding="3px 8px"; div.onclick=function(){this.remove()}; div.textContent=a.cliente+" agendou "+dayLabel(a.data,dateKey(new Date()))+" às "+a.hora; el.appendChild(div); }); }); db.collection(COL_PA).where("tipo","==","avisoFolga").get().then(function(snap){ el.innerHTML=el.innerHTML; snap.docs.forEach(function(d){ var o=d.data(); if(o.barbeiro===eu||localStorage.getItem("notif_"+o.data+"_"+o.barbeiro)) return; var div=document.createElement("div"); div.className="card"; div.style.flexDirection="column"; div.style.padding="3px 8px"; div.innerHTML="<div>"+o.barbeiro+" não vai atender "+dayLabel(o.data,dateKey(new Date()))+". Você também?</div><div style='display:flex;gap:8px;margin-top:8px'><button class='mini' style='min-height:28px;padding:2px 8px' onclick=\"cancelarNotif(this,'"+o.data+"','"+o.barbeiro+"')\">Cancelar</button><button class='mini sel' style='min-height:28px;padding:2px 8px' onclick=\"confirmarNotif(this,'"+o.data+"','"+o.barbeiro+"')\">Confirmar</button></div>"; el.appendChild(div); }); if(!el.children.length) el.textContent="Nenhuma notificação."; }); }
+function abrirNotificacoes(){ window._vistoAnt=+localStorage.getItem("notifVisto")||Date.now(); localStorage.setItem("notifVisto",Date.now()); setTimeout(atualizarBadge,500); document.getElementById("modalNotif").style.display="flex"; var el=document.getElementById("notifLista"); el.innerHTML="Carregando..."; db.collection(COL_AG).where("barbeiro","==",eu).get().then(function(s2){ s2.docs.forEach(function(d){ var a=d.data(); a.id=d.id; var t=a.criadoEm&&a.criadoEm.seconds?a.criadoEm.seconds*1000:0; if(a.status==="cancelado"||a.data<dateKey(new Date())) return; var pend=a.status==="pendente"; if(!pend && t<=(window._vistoAnt||0)) return; var div=document.createElement("div"); div.className="card"; div.style.padding="3px 8px"; if(pend){ div.style.flexDirection="column"; div.innerHTML="<div>⏳ "+escapeHtml(a.cliente)+" quer "+dayLabel(a.data,dateKey(new Date()))+" às "+a.hora+" — confirma se dá tempo?</div><div style='display:flex;gap:8px;margin-top:8px'><button class='mini danger' style='min-height:28px;padding:2px 8px' onclick=\"responderPendente('"+a.id+"',false)\">Recusar</button><button class='mini sel' style='min-height:28px;padding:2px 8px' onclick=\"responderPendente('"+a.id+"',true)\">Confirmar</button></div>"; } else { div.onclick=function(){this.remove()}; div.textContent=a.cliente+" agendou "+dayLabel(a.data,dateKey(new Date()))+" às "+a.hora; } el.appendChild(div); }); }); db.collection(COL_PA).where("tipo","==","avisoFolga").get().then(function(snap){ el.innerHTML=el.innerHTML; snap.docs.forEach(function(d){ var o=d.data(); if(o.barbeiro===eu||localStorage.getItem("notif_"+o.data+"_"+o.barbeiro)) return; var div=document.createElement("div"); div.className="card"; div.style.flexDirection="column"; div.style.padding="3px 8px"; div.innerHTML="<div>"+o.barbeiro+" não vai atender "+dayLabel(o.data,dateKey(new Date()))+". Você também?</div><div style='display:flex;gap:8px;margin-top:8px'><button class='mini' style='min-height:28px;padding:2px 8px' onclick=\"cancelarNotif(this,'"+o.data+"','"+o.barbeiro+"')\">Cancelar</button><button class='mini sel' style='min-height:28px;padding:2px 8px' onclick=\"confirmarNotif(this,'"+o.data+"','"+o.barbeiro+"')\">Confirmar</button></div>"; el.appendChild(div); }); if(!el.children.length) el.textContent="Nenhuma notificação."; }); }
 function carregarAvisoFolga(){ if(!db||!eu) return; db.collection(COL_PA).where("tipo","==","avisoFolga").get().then(function(snap){ var el=document.getElementById("avisoFolga"); el.innerHTML=""; snap.docs.forEach(function(d){ var o=d.data(); if(o.barbeiro===eu) return; var div=document.createElement("div"); div.className="card"; div.style.flexDirection="column"; div.innerHTML="<div>"+o.barbeiro+" resolveu não atender "+dayLabel(o.data,dateKey(new Date()))+". Você também quer não atender?</div><div style='display:flex;gap:8px;margin-top:8px'><button class='mini' onclick=\"responderFolga('"+o.data+"',true,this)\">Sim</button><button class='mini' onclick=\"this.parentNode.parentNode.remove()\">Não</button></div>"; el.appendChild(div); }); }); }
 function responderFolga(dia,sim,btn){ if(sim){ pausaDia=dia; definirDiaBarbeiro(false, true); } btn.parentNode.parentNode.remove(); }
 function renderPausaDias(){
@@ -1498,6 +1529,7 @@ function abrirDestinoNotificacao(d){
   renderCliente(); carregarHorarios();
   var mostrarCartao = function(){
     if (!$("modalAgendado")) return;
+    if ($("agendadoTitulo")) $("agendadoTitulo").textContent = "Agendado!";
     $("agendadoTexto").innerHTML = (d.cliente ? "<b>" + escapeHtml(d.cliente) + "</b><br>" : "") +
       escapeHtml(sel.servico) + " com <b>" + escapeHtml(sel.barbeiro) + "</b><br>" +
       dayLabel(sel.dia, dateKey(new Date())) + " às <b>" + escapeHtml(sel.hora || "") + "</b>";
@@ -1534,7 +1566,9 @@ function ouvirNovos(){
         if (a.data < dateKey(new Date())) return;
         if (a.origem === "manual" || a.origem === "historico") return;
         var texto;
-        if (a.status === "cancelado") texto = a.cliente + " cancelou " + dayLabel(a.data, dateKey(new Date())) + " às " + a.hora;
+        if (a.recusado || a.status === "confirmado") { carregarAgenda(); renderAgenda(); atualizarBadge(); return; }
+        if (a.status === "pendente") texto = a.cliente + " quer " + dayLabel(a.data, dateKey(new Date())) + " às " + a.hora + " — confirma se dá tempo?";
+        else if (a.status === "cancelado") texto = a.cliente + " cancelou " + dayLabel(a.data, dateKey(new Date())) + " às " + a.hora;
         else if (ch.type === "modified") texto = a.cliente + " trocou para " + dayLabel(a.data, dateKey(new Date())) + " às " + a.hora;
         else texto = a.cliente + " agendou " + dayLabel(a.data, dateKey(new Date())) + " às " + a.hora;
         var destino = { tipo: "barbeiro", data: a.data, hora: a.hora,
@@ -1895,7 +1929,7 @@ function carregarCaixa(){
   el.innerHTML = '<p class="hint">Carregando caixa…</p>';
   db.collection(COL_AG).where("data", ">=", range[0]).get().then(function(snap){
     var ags = snap.docs.map(function(d){ var o = d.data(); o.id = d.id; return o; })
-      .filter(function(a){ return a.data <= range[1] && a.data <= dateKey(new Date()) && a.status!=="cancelado" && alvosVisiveis().indexOf(a.barbeiro) !== -1; });
+      .filter(function(a){ return a.data <= range[1] && a.data <= dateKey(new Date()) && a.status!=="cancelado" && a.status!=="pendente" && alvosVisiveis().indexOf(a.barbeiro) !== -1; });
     var resumo = resumoCaixa(ags);
     el.innerHTML = "";
     var totalGeral = 0;
@@ -2298,7 +2332,7 @@ function abrirRemarcar(manter){
   if(!manter){document.getElementById('btnTrocarHorario').style.display='block';document.getElementById('remarcarDias').style.display='none';document.getElementById('remarcarHoras').style.display='none';document.getElementById('btnConfirmarTroca').style.display='none';document.getElementById('btnVoltarTroca').style.display='none';document.getElementById('btnVoltarAg').style.display='block';document.getElementById('pixVoltarAg').style.display='block';window._remarcarHora=null;remarcarDia=null;}
   var lista=document.getElementById('listaAgs');
   lista.innerHTML=(window._meusAgs||[a]).map(function(x,i){
-    return '<div style="border:3px double rgba(240,222,184,.8);border-radius:10px;padding:5px 8px;background:rgba(240,222,184,.08);margin:8px 0 6px;font-size:.84rem;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">✂ '+dayLabel(x.data,dateKey(new Date()))+' às '+x.hora+' com '+x.barbeiro+' · '+x.servico+' ✂</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 8px"><button style="min-height:28px;padding:3px 4px;font-size:.8rem" onclick="selecionarAg('+i+');mostrarTroca()">Trocar horário</button><button style="min-height:28px;padding:3px 4px;font-size:.8rem" onclick="selecionarAg('+i+');cancelarMeuAgendamento()">Cancelar horário</button></div>';
+    return '<div style="border:3px double rgba(240,222,184,.8);border-radius:10px;padding:5px 8px;background:rgba(240,222,184,.08);margin:8px 0 6px;font-size:.84rem;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">✂ '+dayLabel(x.data,dateKey(new Date()))+' às '+x.hora+' com '+x.barbeiro+' · '+x.servico+' ✂</div>'+(x.status==='pendente'?'<div style="font-size:.82rem;margin:0 0 6px">⏳ aguardando o barbeiro confirmar se pode esse horário</div>':'')+'<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 8px"><button style="min-height:28px;padding:3px 4px;font-size:.8rem" onclick="selecionarAg('+i+');mostrarTroca()">Trocar horário</button><button style="min-height:28px;padding:3px 4px;font-size:.8rem" onclick="selecionarAg('+i+');cancelarMeuAgendamento()">Cancelar horário</button></div>';
   }).join('');
   document.getElementById('remarcarAtual').style.display='none';
   document.getElementById('remarcarAtual').innerHTML='✂ '+dayLabel(a.data,dateKey(new Date()))+' às '+a.hora+'<br>com '+a.barbeiro+' · '+a.servico;
@@ -2321,9 +2355,12 @@ function cancelarMeuAgendamento(){
 }
 function confirmarTroca(){
   var a=window._meuAg, h=window._remarcarHora; if(!a||!h) return;
-  db.collection(COL_AG).doc(a.id).update({data:remarcarDia,hora:h}).then(function(){
+  var _pend = !eu && faltaPouco(remarcarDia, h);
+  var _dados = {data:remarcarDia,hora:h};
+  if (!eu) _dados.status = _pend ? 'pendente' : 'confirmado';
+  db.collection(COL_AG).doc(a.id).update(_dados).then(function(){
     document.getElementById('modalRemarcar').style.display='none';
-    msg('Horário trocado para '+h+'!',true); if(eu && a.telefone){ var _l=linkWhatsApp(a.telefone,'Olá '+a.cliente+'! Seu horário na Barbearia Pontal foi reagendado para '+dayLabel(remarcarDia,dateKey(new Date()))+' às '+h+'.'); if(_l) window.open(_l,'_blank'); } verMeuAgendamento(); carregarHorarios(); carregarAgenda(); renderAgenda();
+    msg(_pend ? 'O barbeiro vai confirmar se pode esse horário.' : 'Horário trocado para '+h+'!',true); if(eu && a.telefone){ var _l=linkWhatsApp(a.telefone,'Olá '+a.cliente+'! Seu horário na Barbearia Pontal foi reagendado para '+dayLabel(remarcarDia,dateKey(new Date()))+' às '+h+'.'); if(_l) window.open(_l,'_blank'); } verMeuAgendamento(); carregarHorarios(); carregarAgenda(); renderAgenda();
   }).catch(erroFirestore);
 }
 function carregarRemarcarHoras(){
@@ -2397,7 +2434,7 @@ function confirmarApp(texto, rotuloSim, mostrarSenha){
 <div id="modalAgendado" style="display:none;position:fixed;inset:0;z-index:130;background:rgba(4,8,20,.82);align-items:center;justify-content:center;padding:20px">
   <div style="background:linear-gradient(160deg,#162c5c,#0e2049);border:3px double rgba(240,222,184,.8);border-radius:8px;padding:26px 22px;max-width:370px;width:100%;text-align:center;color:#f0deb8">
     <div style="font-size:52px;line-height:1">💈</div>
-    <div style="font-family:Cinzel,Georgia,serif;font-weight:900;letter-spacing:.16em;text-transform:uppercase;font-size:1.25rem;margin:12px 0 6px">Agendado!</div>
+    <div id="agendadoTitulo" style="font-family:Cinzel,Georgia,serif;font-weight:900;letter-spacing:.16em;text-transform:uppercase;font-size:1.25rem;margin:12px 0 6px">Agendado!</div>
     <div style="color:#d9c08a">⚔ ✦ ⚔</div>
     <p id="agendadoTexto" style="margin:16px 0 6px;line-height:1.65;font-size:1.05rem"></p>
     <button class="big" style="margin-top:8px" onclick="document.getElementById('modalAgendado').style.display='none';verMeuAgendamento()">Perfeito</button>
