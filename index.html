@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1633">
-<meta name="app-versao" content="1897531597">
+<meta name="app-versao" content="1897531598">
 <title>Barbearia Pontal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
@@ -2224,9 +2224,9 @@ if (typeof document !== "undefined" && document.getElementById("servicos")){
 (function(){
   if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(function(){}); }
   var promptInstalar=null;
-  var jaInstalado = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+  var jaInstalado = location.search.indexOf('teste=instalar') < 0 && ((window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
     || navigator.standalone === true
-    || (document.referrer || '').indexOf('android-app://') === 0;
+    || (document.referrer || '').indexOf('android-app://') === 0);
   var ehIPhone = /iphone|ipad|ipod/i.test(navigator.userAgent || '');
   if (ehIPhone){
     document.getElementById('instalarTexto').innerHTML =
